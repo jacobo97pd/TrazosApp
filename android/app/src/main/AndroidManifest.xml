@@ -76,6 +76,18 @@
         <!-- FCM lo gestiona automáticamente el plugin firebase_messaging
              (no hace falta declarar FirebaseMessagingService manualmente). -->
 
+        <!-- Apariencia y canal por defecto de las notificaciones push. El canal
+             "trazos_default" (alta prioridad) se crea en MainActivity. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="trazos_default" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_trazos" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_color" />
+
         <!-- Deep-linking gestionado por Flutter/go_router -->
         <meta-data
             android:name="flutter_deeplinking_enabled"
