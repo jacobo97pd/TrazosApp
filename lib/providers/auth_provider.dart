@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
@@ -69,6 +71,7 @@ class AuthNotifier extends AsyncNotifier<void> {
         uid: cred.user!.uid,
         displayName: displayName,
         email: email.trim(),
+        languageCode: _systemLanguageCode,
       );
       await FirebaseFirestore.instance
           .collection('users')
@@ -127,9 +130,10 @@ class AuthNotifier extends AsyncNotifier<void> {
     if (snap.exists) return;
     final model = UserModel(
       uid: user.uid,
-      displayName: user.displayName ?? 'Corredor',
+      displayName: user.displayName?.trim() ?? '',
       email: user.email ?? '',
       photoUrl: user.photoURL,
+      languageCode: _systemLanguageCode,
     );
     await ref.set(model.toFirestore());
   }
@@ -160,3 +164,6 @@ GoogleSignIn _mobileGoogleSignIn() {
     serverClientId: _googleServerClientId,
   );
 }
+
+String get _systemLanguageCode =>
+    PlatformDispatcher.instance.locale.languageCode == 'es' ? 'es' : 'en';

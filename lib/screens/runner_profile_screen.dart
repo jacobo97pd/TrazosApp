@@ -3,11 +3,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../conquest/conquest_feed.dart';
 import '../conquest/conquest_feed_providers.dart';
 import '../core/router.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
 import '../social/follow_repository.dart';
@@ -21,6 +24,7 @@ class RunnerProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final future = FirebaseFirestore.instance
         .collection('users')
         .doc(uid)
@@ -32,7 +36,7 @@ class RunnerProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Corredor')),
+      appBar: AppBar(title: Text(l.runnerProfileTitle)),
       body: FutureBuilder<DocumentSnapshot<UserModel>>(
         future: future,
         builder: (context, snap) {
@@ -42,7 +46,7 @@ class RunnerProfileScreen extends ConsumerWidget {
           }
           final user = snap.data?.data();
           if (user == null) {
-            return const Center(child: Text('Corredor no encontrado'));
+            return Center(child: Text(l.runnerProfileNotFound));
           }
           return _Content(uid: uid, user: user);
         },
@@ -58,6 +62,7 @@ class _Content extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final photo = user.photoUrl?.trim();
     final hasPhoto = photo != null && photo.isNotEmpty;
     final myUid = ref.watch(authStateProvider).valueOrNull?.uid;
@@ -92,13 +97,17 @@ class _Content extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            user.displayName.trim().isEmpty ? 'Runner' : user.displayName,
+            user.displayName.trim().isEmpty
+                ? l.runnerFallbackName
+                : user.displayName,
             style: AppTextStyles.headlineLarge,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 2),
           Text(
-            isPrivate ? 'Nivel ${user.level} · Cuenta privada' : 'Nivel ${user.level}',
+            isPrivate
+                ? l.runnerProfilePrivateLevel(user.level)
+                : l.runnerLevel(user.level),
             style: AppTextStyles.caption,
           ),
           const SizedBox(height: 16),
@@ -114,17 +123,20 @@ class _Content extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _Stat(
-                    label: 'TERRITORIO',
-                    value: _formatArea(user.totalAreaM2),
+                    label: l.runnerProfileTerritoryStatLabel,
+                    value: _formatArea(l, user.totalAreaM2),
                     color: AppColors.gold,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: _Stat(
-                    label: 'KM TOTALES',
-                    value: user.totalKm
-                        .toStringAsFixed(user.totalKm >= 100 ? 0 : 1),
+                    label: l.profileTotalKilometersStatLabel,
+                    value: formatLocalizedNumber(
+                      l,
+                      user.totalKm,
+                      decimalDigits: user.totalKm >= 100 ? 0 : 1,
+                    ),
                     color: AppColors.green,
                   ),
                 ),
@@ -145,6 +157,7 @@ class _CountsRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final followers = ref.watch(followerCountProvider(uid)).valueOrNull;
     final following = ref.watch(followingCountProvider(uid)).valueOrNull;
     return Row(
@@ -152,13 +165,13 @@ class _CountsRow extends ConsumerWidget {
       children: [
         _CountChip(
           value: followers,
-          label: 'Seguidores',
+          label: l.followersLabel,
           onTap: () => context.push('${AppRoutes.follows}/$uid'),
         ),
         const SizedBox(width: 12),
         _CountChip(
           value: following,
-          label: 'Siguiendo',
+          label: l.followingLabel,
           onTap: () => context.push('${AppRoutes.follows}/$uid?tab=following'),
         ),
       ],
@@ -174,42 +187,53 @@ class _CountChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(
-            children: [
-              Text(value?.toString() ?? '—', style: AppTextStyles.titleLarge),
-              Text(label, style: AppTextStyles.caption),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Column(
+          children: [
+            Text(
+                value == null
+                    ? l.countUnavailable
+                    : formatLocalizedNumber(l, value!),
+                style: AppTextStyles.titleLarge),
+            Text(label, style: AppTextStyles.caption),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _PrivateWall extends StatelessWidget {
   const _PrivateWall();
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          children: [
-            const Icon(Icons.lock_outline_rounded,
-                size: 44, color: AppColors.textSecondary),
-            const SizedBox(height: 12),
-            Text('Esta cuenta es privada', style: AppTextStyles.titleMedium),
-            const SizedBox(height: 6),
-            Text(
-              'Sigue a este corredor para ver sus conquistas e historias.',
-              style: AppTextStyles.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          const Icon(Icons.lock_outline_rounded,
+              size: 44, color: AppColors.textSecondary),
+          const SizedBox(height: 12),
+          Text(l.runnerProfilePrivateAccountTitle,
+              style: AppTextStyles.titleMedium),
+          const SizedBox(height: 6),
+          Text(
+            l.runnerProfilePrivateAccountBody,
+            style: AppTextStyles.caption,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _FollowButton extends ConsumerWidget {
@@ -219,6 +243,7 @@ class _FollowButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     Future<void> toggle() =>
         ref.read(followControllerProvider).toggle(uid, status);
 
@@ -226,17 +251,17 @@ class _FollowButton extends ConsumerWidget {
       FollowStatus.accepted => OutlinedButton.icon(
           onPressed: toggle,
           icon: const Icon(Icons.check_rounded, size: 18),
-          label: const Text('Siguiendo'),
+          label: Text(l.followingLabel),
         ),
       FollowStatus.pending => OutlinedButton.icon(
           onPressed: toggle,
           icon: const Icon(Icons.hourglass_top_rounded, size: 18),
-          label: const Text('Solicitado'),
+          label: Text(l.runnerProfileFollowRequestedAction),
         ),
       FollowStatus.none => ElevatedButton.icon(
           onPressed: toggle,
           icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-          label: const Text('Seguir'),
+          label: Text(l.runnerProfileFollowAction),
         ),
     };
     return SizedBox(width: double.infinity, child: button);
@@ -248,29 +273,32 @@ class _StoriesRow extends StatelessWidget {
   final AsyncValue<List<ConquestFeedItem>> stories;
 
   @override
-  Widget build(BuildContext context) => stories.maybeWhen(
-        data: (items) {
-          if (items.isEmpty) return const SizedBox.shrink();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Historias', style: AppTextStyles.titleMedium),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 96,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (_, i) => _StoryTile(item: items[i]),
-                ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return stories.maybeWhen(
+      data: (items) {
+        if (items.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.runnerProfileStoriesTitle, style: AppTextStyles.titleMedium),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 96,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (_, i) => _StoryTile(item: items[i]),
               ),
-              const SizedBox(height: 24),
-            ],
-          );
-        },
-        orElse: () => const SizedBox.shrink(),
-      );
+            ),
+            const SizedBox(height: 24),
+          ],
+        );
+      },
+      orElse: () => const SizedBox.shrink(),
+    );
+  }
 }
 
 class _StoryTile extends StatelessWidget {
@@ -284,8 +312,7 @@ class _StoryTile extends StatelessWidget {
         .where((v) => v.isNotEmpty)
         .firstOrNull;
     return InkWell(
-      onTap: () =>
-          context.push('${AppRoutes.conquests}/${item.post.id}'),
+      onTap: () => context.push('${AppRoutes.conquests}/${item.post.id}'),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         width: 72,
@@ -335,8 +362,15 @@ class _Stat extends StatelessWidget {
   }
 }
 
-String _formatArea(double m2) {
-  if (m2 >= 100000) return '${(m2 / 1000000).toStringAsFixed(1)} km²';
-  if (m2 >= 10000) return '${(m2 / 1000000).toStringAsFixed(2)} km²';
-  return '${m2.round()} m²';
+String _formatArea(AppLocalizations l, double m2) {
+  if (m2 >= 100000) {
+    final value = NumberFormat('0.0', l.localeName).format(m2 / 1000000);
+    return l.runnerProfileAreaSquareKilometers(value);
+  }
+  if (m2 >= 10000) {
+    final value = NumberFormat('0.00', l.localeName).format(m2 / 1000000);
+    return l.runnerProfileAreaSquareKilometers(value);
+  }
+  final value = NumberFormat('0', l.localeName).format(m2.round());
+  return l.runnerProfileAreaSquareMeters(value);
 }

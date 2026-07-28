@@ -18,10 +18,10 @@ class MainActivity : FlutterActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 "trazos_default",
-                "Notificaciones de Trazos",
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Zonas, seguidores, me gusta y comentarios"
+                description = getString(R.string.notification_channel_description)
             }
             getSystemService(NotificationManager::class.java)
                 ?.createNotificationChannel(channel)

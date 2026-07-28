@@ -1,0 +1,6 @@
+"NSLocationUsageDescription" = "Trazos necesita tu ubicación para trazar tu ruta y capturar zonas mientras corres.";
+"NSLocationWhenInUseUsageDescription" = "Trazos necesita tu ubicación para trazar tu ruta y capturar zonas mientras corres.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Trazos usa tu ubicación en segundo plano para registrar tu carrera aunque bloquees el móvil.";
+"NSLocationAlwaysUsageDescription" = "Trazos usa tu ubicación en segundo plano para registrar tu carrera aunque bloquees el móvil.";
+"NSPhotoLibraryUsageDescription" = "Trazos necesita acceder a tus fotos si eliges una imagen para tu perfil o club.";
+"NSCameraUsageDescription" = "Trazos necesita acceder a la cámara si decides hacer una foto para tu perfil o club.";

@@ -10,6 +10,8 @@ import 'package:uuid/uuid.dart';
 
 import '../core/theme.dart';
 import '../core/router.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../models/club_model.dart';
 import '../providers/auth_provider.dart';
 
@@ -18,15 +20,17 @@ class ClubScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final userAsync = ref.watch(userProfileProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('RunClub')),
       body: userAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
-        error:   (e, _) => Center(child: Text('Error: $e')),
-        data:    (user) {
+        loading: () => const Center(
+            child: CircularProgressIndicator(color: AppColors.accent)),
+        error: (e, _) => Center(child: Text(l.errorWithDetails(e.toString()))),
+        data: (user) {
           if (user == null) return const SizedBox.shrink();
           return user.isInClub
               ? _ClubView(clubId: user.clubId!)
@@ -44,12 +48,13 @@ class _ClubView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final stream = FirebaseFirestore.instance
         .collection('clubs')
         .doc(clubId)
         .withConverter<ClubModel>(
           fromFirestore: (s, _) => ClubModel.fromFirestore(s),
-          toFirestore:   (m, _) => m.toFirestore(),
+          toFirestore: (m, _) => m.toFirestore(),
         )
         .snapshots();
 
@@ -57,12 +62,13 @@ class _ClubView extends ConsumerWidget {
       stream: stream,
       builder: (_, snap) {
         if (!snap.hasData) {
-          return const Center(child: CircularProgressIndicator(color: AppColors.accent));
+          return const Center(
+              child: CircularProgressIndicator(color: AppColors.accent));
         }
         final club = snap.data!.data();
-        if (club == null) return const Center(child: Text('Club no encontrado'));
+        if (club == null) return Center(child: Text(l.clubNotFound));
 
-        final uid     = FirebaseAuth.instance.currentUser?.uid;
+        final uid = FirebaseAuth.instance.currentUser?.uid;
         final isAdmin = uid != null && uid == club.adminId;
 
         return ListView(
@@ -78,7 +84,7 @@ class _ClubView extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(club.name, style: AppTextStyles.headlineLarge),
-                      Text('${club.city} · ${club.memberCount} miembros',
+                      Text(l.clubCityMemberCount(club.city, club.memberCount),
                           style: AppTextStyles.caption),
                     ],
                   ),
@@ -86,14 +92,16 @@ class _ClubView extends ConsumerWidget {
                 if (isAdmin)
                   Container(
                     margin: const EdgeInsets.only(left: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.gold.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text('Admin',
+                    child: Text(l.clubAdminBadge,
                         style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.gold, fontWeight: FontWeight.w700)),
+                            color: AppColors.gold,
+                            fontWeight: FontWeight.w700)),
                   ),
               ],
             ),
@@ -101,11 +109,17 @@ class _ClubView extends ConsumerWidget {
 
             // Stats
             Row(children: [
-              Expanded(child: _ClubStat(
-                  label: 'ZONAS', value: '${club.totalZones}', color: AppColors.cyan)),
+              Expanded(
+                  child: _ClubStat(
+                      label: l.clubZonesStat,
+                      value: formatLocalizedNumber(l, club.totalZones),
+                      color: AppColors.cyan)),
               const SizedBox(width: 12),
-              Expanded(child: _ClubStat(
-                  label: 'KM TOTALES', value: club.totalKm.toStringAsFixed(0), color: AppColors.green)),
+              Expanded(
+                  child: _ClubStat(
+                      label: l.clubTotalKmStat,
+                      value: formatLocalizedNumber(l, club.totalKm),
+                      color: AppColors.green)),
             ]),
             const SizedBox(height: 24),
 
@@ -119,7 +133,7 @@ class _ClubView extends ConsumerWidget {
                 Expanded(
                   child: _ClubActionButton(
                     icon: Icons.chat_bubble_rounded,
-                    label: 'Chat',
+                    label: l.clubChatAction,
                     color: AppColors.cyan,
                     onTap: () => context.push(AppRoutes.clubChat),
                   ),
@@ -128,7 +142,7 @@ class _ClubView extends ConsumerWidget {
                 Expanded(
                   child: _ClubActionButton(
                     icon: Icons.event_rounded,
-                    label: 'Eventos',
+                    label: l.clubEventsAction,
                     color: AppColors.accent,
                     onTap: () => context.push(AppRoutes.clubEvents),
                   ),
@@ -140,8 +154,8 @@ class _ClubView extends ConsumerWidget {
             // Abandonar club
             OutlinedButton.icon(
               onPressed: () => _confirmAndLeave(context, ref, club),
-              icon:  const Icon(Icons.logout_rounded, size: 18),
-              label: const Text('Abandonar club'),
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: Text(l.leaveClubAction),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.accent,
                 side: const BorderSide(color: AppColors.accent, width: 1.5),
@@ -150,8 +164,7 @@ class _ClubView extends ConsumerWidget {
             if (isAdmin) ...[
               const SizedBox(height: 8),
               Text(
-                'Eres el administrador. Si te vas, el club pasa al miembro más '
-                'antiguo (o se elimina si eres el único).',
+                l.clubAdminLeaveNotice,
                 style: AppTextStyles.caption,
                 textAlign: TextAlign.center,
               ),
@@ -180,14 +193,14 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
   Future<void> _pickAndUpload() async {
     if (!widget.canEdit || _uploading) return;
     final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
+        source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
     if (file == null) return;
 
     setState(() => _uploading = true);
     try {
       final bytes = await file.readAsBytes();
-      final ref = FirebaseStorage.instance
-          .ref('club_logos/${widget.club.id}/logo.jpg');
+      final ref =
+          FirebaseStorage.instance.ref('club_logos/${widget.club.id}/logo.jpg');
       await ref.putData(bytes, SettableMetadata(contentType: 'image/jpeg'));
       final url = await ref.getDownloadURL();
       await FirebaseFirestore.instance
@@ -195,13 +208,14 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
           .doc(widget.club.id)
           .update({'logoUrl': url});
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Logo del club actualizado.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context).clubLogoUpdated)));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('No se pudo subir el logo: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context)
+                .clubLogoUploadError(e.toString()))));
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -220,7 +234,8 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
       child: Stack(
         children: [
           Container(
-            width: _size, height: _size,
+            width: _size,
+            height: _size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppColors.cyan.withValues(alpha: 0.15),
@@ -238,21 +253,25 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
           ),
           if (_uploading)
             Container(
-              width: _size, height: _size,
+              width: _size,
+              height: _size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.background.withValues(alpha: 0.6),
               ),
               child: const Center(
                 child: SizedBox(
-                  width: 20, height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.cyan),
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.5, color: AppColors.cyan),
                 ),
               ),
             ),
           if (widget.canEdit)
             Positioned(
-              right: 0, bottom: 0,
+              right: 0,
+              bottom: 0,
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
@@ -281,20 +300,22 @@ Future<void> _confirmAndLeave(
   final uid = FirebaseAuth.instance.currentUser?.uid;
   if (uid == null) return;
   final isAdmin = uid == club.adminId;
+  final l = AppLocalizations.of(context);
 
   final first = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       backgroundColor: AppColors.surface,
-      title: const Text('Abandonar club'),
+      title: Text(l.leaveClubAction),
       content: Text(isAdmin
-          ? 'Eres el administrador de ${club.name}. Si lo abandonas, el club '
-              'pasará al miembro más antiguo (o se eliminará si eres el único). '
-              '¿Continuar?'
-          : '¿Seguro que quieres abandonar ${club.name}?'),
+          ? l.clubAdminLeaveConfirmation(club.name)
+          : l.clubLeaveConfirmation(club.name)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-        TextButton(onPressed: () => Navigator.pop(c, true),  child: const Text('Continuar')),
+        TextButton(
+            onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+        TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.continueAction)),
       ],
     ),
   );
@@ -304,15 +325,15 @@ Future<void> _confirmAndLeave(
     context: context,
     builder: (c) => AlertDialog(
       backgroundColor: AppColors.surface,
-      title: const Text('Confirmar'),
-      content: const Text('Esta acción no se puede deshacer. '
-          '¿Confirmas que quieres salir del club?'),
+      title: Text(l.confirmTitle),
+      content: Text(l.clubLeaveIrreversibleConfirmation),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+        TextButton(
+            onPressed: () => Navigator.pop(c, false), child: Text(l.noAction)),
         TextButton(
           onPressed: () => Navigator.pop(c, true),
           style: TextButton.styleFrom(foregroundColor: AppColors.accent),
-          child: const Text('Sí, abandonar'),
+          child: Text(l.yesLeaveClub),
         ),
       ],
     ),
@@ -322,14 +343,14 @@ Future<void> _confirmAndLeave(
   try {
     await _leaveClub(club, uid);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Has abandonado el club.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.clubLeftSuccess)));
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al salir: $e'),
-              backgroundColor: AppColors.accent));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(l.clubLeaveError(e.toString())),
+          backgroundColor: AppColors.accent));
     }
   }
 }
@@ -337,10 +358,10 @@ Future<void> _confirmAndLeave(
 // Si el admin se va, hereda el club el miembro más antiguo (primero en members);
 // si era el único, el club se elimina. Atómico mediante WriteBatch.
 Future<void> _leaveClub(ClubModel club, String uid) async {
-  final db      = FirebaseFirestore.instance;
+  final db = FirebaseFirestore.instance;
   final clubRef = db.collection('clubs').doc(club.id);
   final userRef = db.collection('users').doc(uid);
-  final batch   = db.batch();
+  final batch = db.batch();
 
   if (uid == club.adminId) {
     final remaining = club.members.where((m) => m != uid).toList();
@@ -353,7 +374,9 @@ Future<void> _leaveClub(ClubModel club, String uid) async {
       });
     }
   } else {
-    batch.update(clubRef, {'members': FieldValue.arrayRemove([uid])});
+    batch.update(clubRef, {
+      'members': FieldValue.arrayRemove([uid])
+    });
   }
 
   batch.update(userRef, {'clubId': FieldValue.delete()});
@@ -400,21 +423,24 @@ class _ClubActionButton extends StatelessWidget {
 }
 
 class _ClubStat extends StatelessWidget {
-  const _ClubStat({required this.label, required this.value, required this.color});
+  const _ClubStat(
+      {required this.label, required this.value, required this.color});
   final String label, value;
-  final Color  color;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color:        AppColors.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Column(children: [
-        Text(value, style: AppTextStyles.statNumber.copyWith(color: color, fontSize: 28)),
+        Text(value,
+            style:
+                AppTextStyles.statNumber.copyWith(color: color, fontSize: 28)),
         Text(label, style: AppTextStyles.statLabel),
       ]),
     );
@@ -427,21 +453,26 @@ class _InviteCodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color:        AppColors.surface,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
-          const Icon(Icons.link_rounded, color: AppColors.textSecondary, size: 20),
+          const Icon(Icons.link_rounded,
+              color: AppColors.textSecondary, size: 20),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Código de invitación', style: AppTextStyles.caption),
-              Text(code, style: AppTextStyles.titleLarge.copyWith(color: AppColors.gold)),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.clubInviteCodeLabel, style: AppTextStyles.caption),
+              Text(code,
+                  style:
+                      AppTextStyles.titleLarge.copyWith(color: AppColors.gold)),
             ]),
           ),
           IconButton(
@@ -450,7 +481,7 @@ class _InviteCodeCard extends StatelessWidget {
             onPressed: () {
               Clipboard.setData(ClipboardData(text: code));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Código copiado')),
+                SnackBar(content: Text(l.clubCodeCopied)),
               );
             },
           ),
@@ -469,10 +500,10 @@ class _NoClubView extends ConsumerStatefulWidget {
 }
 
 class _NoClubViewState extends ConsumerState<_NoClubView> {
-  final _nameCtrl   = TextEditingController();
-  final _cityCtrl   = TextEditingController();
+  final _nameCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
   final _inviteCtrl = TextEditingController();
-  bool _isLoading   = false;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -484,11 +515,11 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
 
   // Mínimo 3 caracteres para el nombre del club (null = sin error).
   static const int _minClubNameLength = 3;
-  String? get _nameError {
+  String? _nameError(AppLocalizations l) {
     final n = _nameCtrl.text.trim();
     if (n.isEmpty) return null; // no molestamos hasta que empiece a escribir
     if (n.length < _minClubNameLength) {
-      return 'Mínimo $_minClubNameLength caracteres';
+      return l.minCharacters(_minClubNameLength);
     }
     return null;
   }
@@ -501,19 +532,19 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
     if (!_canCreateClub) return;
     setState(() => _isLoading = true);
 
-    final uid  = FirebaseAuth.instance.currentUser?.uid;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
     final clubId = const Uuid().v4();
-    final code   = clubId.substring(0, 6).toUpperCase();
+    final code = clubId.substring(0, 6).toUpperCase();
 
     final club = ClubModel(
-      id:         clubId,
-      name:       _nameCtrl.text.trim(),
-      city:       _cityCtrl.text.trim(),
-      adminId:    uid,
+      id: clubId,
+      name: _nameCtrl.text.trim(),
+      city: _cityCtrl.text.trim(),
+      adminId: uid,
       inviteCode: code,
-      members:    [uid],
+      members: [uid],
     );
 
     await FirebaseFirestore.instance
@@ -534,7 +565,7 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
     if (code.isEmpty) return;
     setState(() => _isLoading = true);
 
-    final uid  = FirebaseAuth.instance.currentUser?.uid;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
     final snap = await FirebaseFirestore.instance
@@ -548,17 +579,17 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
     if (snap.docs.isEmpty) {
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Código de club no encontrado'),
+        SnackBar(
+            content: Text(AppLocalizations.of(context).clubCodeNotFound),
             backgroundColor: AppColors.accent),
       );
       return;
     }
 
     final clubId = snap.docs.first.id;
-    await FirebaseFirestore.instance
-        .collection('clubs')
-        .doc(clubId)
-        .update({'members': FieldValue.arrayUnion([uid])});
+    await FirebaseFirestore.instance.collection('clubs').doc(clubId).update({
+      'members': FieldValue.arrayUnion([uid])
+    });
 
     await FirebaseFirestore.instance
         .collection('users')
@@ -570,39 +601,41 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Únete o crea un club', style: AppTextStyles.headlineLarge),
+          Text(l.joinOrCreateClubTitle, style: AppTextStyles.headlineLarge),
           const SizedBox(height: 8),
-          Text('Corre en equipo y domina el ranking',
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary)),
+          Text(l.clubTeamRankingSubtitle,
+              style: AppTextStyles.bodyMedium
+                  .copyWith(color: AppColors.textSecondary)),
           const SizedBox(height: 32),
 
           // Crear club
-          Text('Crear nuevo RunClub', style: AppTextStyles.titleLarge),
+          Text(l.createRunClubTitle, style: AppTextStyles.titleLarge),
           const SizedBox(height: 12),
           TextField(
             controller: _nameCtrl,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: 'Nombre del club',
-              errorText: _nameError,
+              labelText: l.clubNameLabel,
+              errorText: _nameError(l),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _cityCtrl,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Ciudad'),
+            decoration: InputDecoration(labelText: l.cityLabel),
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: (_isLoading || !_canCreateClub) ? null : _createClub,
-            icon:  const Icon(Icons.add_rounded),
-            label: const Text('Crear club'),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(l.createClubAction),
           ),
 
           const SizedBox(height: 32),
@@ -610,7 +643,7 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
             const Expanded(child: Divider()),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text('o únete con código', style: AppTextStyles.caption),
+              child: Text(l.orJoinWithCode, style: AppTextStyles.caption),
             ),
             const Expanded(child: Divider()),
           ]),
@@ -621,7 +654,7 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
             controller: _inviteCtrl,
             textCapitalization: TextCapitalization.characters,
             decoration: InputDecoration(
-              labelText: 'Código de invitación',
+              labelText: l.clubInviteCodeLabel,
               suffixIcon: IconButton(
                 icon: const Icon(Icons.arrow_forward_rounded),
                 onPressed: _isLoading ? null : _joinClub,

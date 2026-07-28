@@ -104,6 +104,85 @@ function bboxOverlap(a, b) {
   return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 }
 
+const PUSH_MESSAGES = Object.freeze({
+  en: Object.freeze({
+    actorFallback: "A runner",
+    territoryTakenTitle: "Your territory has been taken!",
+    territoryTakenBody: (name) =>
+      `${name} conquered part of your territory. Take it back!`,
+    territoryExpiredTitle: "Territory expired",
+    territoryExpiredBody:
+      "Part of your territory has expired. Run again to reclaim it!",
+    clubJoinedTitle: (clubName) => `Welcome to ${clubName}`,
+    clubJoinedBody:
+      "You are now part of the club. Run and capture zones together!",
+    territoryExpiringTitle: "Defend your territory",
+    territoryExpiringBody:
+      "Part of your territory expires in less than 24 hours. Go for a run!",
+    postApplauseTitle: (name) => `${name} applauded your conquest`,
+    postLikeTitle: (name) => `${name} likes your conquest`,
+    postCommentTitle: (name) => `${name} commented on your conquest`,
+    tapToView: "Tap to view it.",
+    followRequestTitle: (name) => `${name} wants to follow you`,
+    followRequestBody: "Tap to accept or decline the request.",
+    newFollowerTitle: (name) => `${name} follows you`,
+    newFollowerBody: "Tap to view their profile.",
+    followAcceptedTitle: (name) => `${name} accepted your request`,
+    followAcceptedBody: "You can now see their conquests.",
+  }),
+  es: Object.freeze({
+    actorFallback: "Un corredor",
+    territoryTakenTitle: "¡Te han robado territorio!",
+    territoryTakenBody: (name) =>
+      `${name} ha conquistado parte de tu terreno. ¡Recupéralo!`,
+    territoryExpiredTitle: "Territorio expirado",
+    territoryExpiredBody:
+      "Parte de tu territorio ha caducado. ¡Vuelve a correr para recuperarlo!",
+    clubJoinedTitle: (clubName) => `Bienvenido a ${clubName}`,
+    clubJoinedBody:
+      "Ya eres parte del club. ¡A correr y capturar zonas juntos!",
+    territoryExpiringTitle: "Defiende tu territorio",
+    territoryExpiringBody:
+      "Parte de tu territorio expira en menos de 24 h. ¡Sal a correr!",
+    postApplauseTitle: (name) => `${name} aplaudió tu conquista`,
+    postLikeTitle: (name) => `A ${name} le gusta tu conquista`,
+    postCommentTitle: (name) => `${name} comentó tu conquista`,
+    tapToView: "Toca para verla.",
+    followRequestTitle: (name) => `${name} quiere seguirte`,
+    followRequestBody: "Toca para aceptar o rechazar la solicitud.",
+    newFollowerTitle: (name) => `${name} te sigue`,
+    newFollowerBody: "Toca para ver su perfil.",
+    followAcceptedTitle: (name) => `${name} aceptó tu solicitud`,
+    followAcceptedBody: "Ya puedes ver sus conquistas.",
+  }),
+});
+
+/**
+ * Usa el idioma guardado para el destinatario. Los perfiles anteriores a
+ * `languageCode` conservan el español que recibían antes de internacionalizar.
+ */
+function pushLanguageFor(userData) {
+  const raw = typeof userData?.languageCode === "string"
+    ? userData.languageCode.trim().toLowerCase()
+    : "";
+  if (!raw) return "es";
+  return raw === "es" || raw.startsWith("es-") || raw.startsWith("es_")
+    ? "es"
+    : "en";
+}
+
+function pushMessage(userData, key, ...args) {
+  const message = PUSH_MESSAGES[pushLanguageFor(userData)][key];
+  return typeof message === "function" ? message(...args) : message;
+}
+
+function actorNameForPush(actorData, recipientData) {
+  return typeof actorData?.displayName === "string" &&
+      actorData.displayName.trim().length > 0
+    ? actorData.displayName.trim()
+    : pushMessage(recipientData, "actorFallback");
+}
+
 /** Envía FCM sin lanzar si falla (token inválido, app desinstalada…). */
 async function sendFcm(token, title, body, data = {}) {
   if (!token) return;
@@ -122,26 +201,32 @@ async function sendFcm(token, title, body, data = {}) {
 
 /**
  * Envía una push a `recipientId` originada por `actorId`. Resuelve el token del
- * destinatario y el nombre del actor. No lanza si algo falta. `titleFor` recibe
- * el nombre del actor y devuelve el título.
+ * destinatario, su idioma y el nombre del actor. No lanza si algo falta.
  */
-async function notifyRunner(recipientId, actorId, { titleFor, body, data }) {
+async function notifyRunner(
+  recipientId,
+  actorId,
+  { titleKey, bodyKey, body, data }
+) {
   if (!recipientId || recipientId === actorId) return;
   try {
     const [recipientDoc, actorDoc] = await Promise.all([
       db.collection("users").doc(recipientId).get(),
       db.collection("users").doc(actorId).get(),
     ]);
-    const token = recipientDoc.data()?.fcmToken;
+    const recipientData = recipientDoc.data() ?? {};
+    const token = recipientData.fcmToken;
     if (!token) return;
-    const actorName = typeof actorDoc.data()?.displayName === "string" &&
-        actorDoc.data().displayName.trim().length > 0
-      ? actorDoc.data().displayName.trim()
-      : "Un corredor";
-    await sendFcm(token, titleFor(actorName), body, {
-      ...data,
-      actorId,
-    });
+    const actorName = actorNameForPush(actorDoc.data(), recipientData);
+    await sendFcm(
+      token,
+      pushMessage(recipientData, titleKey, actorName),
+      bodyKey ? pushMessage(recipientData, bodyKey) : body,
+      {
+        ...data,
+        actorId,
+      }
+    );
   } catch (err) {
     console.warn("notifyRunner failed:", err.code ?? err.message);
   }
@@ -291,10 +376,12 @@ exports.validateCapture = onCall({ region: REGION }, async (request) => {
   // FCM a los que han perdido territorio (fuera del batch).
   for (const ownerId of victims) {
     const vDoc = await db.collection("users").doc(ownerId).get();
+    const recipientData = vDoc.data() ?? {};
+    const actorName = actorNameForPush(user, recipientData);
     await sendFcm(
-      vDoc.data()?.fcmToken,
-      "¡Te han robado territorio!",
-      `${ownerName} ha conquistado parte de tu terreno. ¡Recupéralo!`,
+      recipientData.fcmToken,
+      pushMessage(recipientData, "territoryTakenTitle"),
+      pushMessage(recipientData, "territoryTakenBody", actorName),
       { type: "territory_taken" }
     );
   }
@@ -350,10 +437,11 @@ exports.checkExpiredZones = onSchedule(
       );
       fcmTasks.push((async () => {
         const ownerDoc = await db.collection("users").doc(ownerId).get();
+        const recipientData = ownerDoc.data() ?? {};
         return sendFcm(
-          ownerDoc.data()?.fcmToken,
-          "Territorio expirado",
-          "Parte de tu territorio ha caducado. ¡Vuelve a correr para recuperarlo!",
+          recipientData.fcmToken,
+          pushMessage(recipientData, "territoryExpiredTitle"),
+          pushMessage(recipientData, "territoryExpiredBody"),
           { type: "zone_expired" }
         );
       })());
@@ -461,11 +549,11 @@ exports.onClubMemberJoin = onDocumentWritten(
     await Promise.allSettled(
       newMembers.map(async (uid) => {
         const userDoc = userDocs.find((d) => d.id === uid);
-        const token   = userDoc?.data()?.fcmToken;
+        const recipientData = userDoc?.data() ?? {};
         await sendFcm(
-          token,
-          `Bienvenido a ${after.name}`,
-          "Ya eres parte del club. ¡A correr y capturar zonas juntos!",
+          recipientData.fcmToken,
+          pushMessage(recipientData, "clubJoinedTitle", after.name),
+          pushMessage(recipientData, "clubJoinedBody"),
           { type: "club_joined", clubId: event.params.clubId }
         );
       })
@@ -506,10 +594,11 @@ exports.remindExpiring = onSchedule(
     await Promise.allSettled(
       [...owners].map(async (ownerId) => {
         const userDoc = await db.collection("users").doc(ownerId).get();
+        const recipientData = userDoc.data() ?? {};
         await sendFcm(
-          userDoc.data()?.fcmToken,
-          "Defiende tu territorio",
-          "Parte de tu territorio expira en menos de 24 h. ¡Sal a correr!",
+          recipientData.fcmToken,
+          pushMessage(recipientData, "territoryExpiringTitle"),
+          pushMessage(recipientData, "territoryExpiringBody"),
           { type: "zone_expiring" }
         );
       })
@@ -916,7 +1005,7 @@ function conquestItemDto(postDocument, authorDocument, reactionDocument) {
       userId: authorId,
       displayName: typeof author?.displayName === "string"
         ? author.displayName
-        : "Corredor",
+        : "",
       photoUrl: typeof author?.photoUrl === "string" ? author.photoUrl : null,
     },
     myReaction: REACTION_KINDS.has(reaction) ? reaction : null,
@@ -1285,10 +1374,10 @@ exports.setConquestReaction = onCall({ region: REGION }, async (request) => {
   // Notifica al autor solo cuando se AÑADE una reaccion nueva.
   if (result.changed && result.reaction && notifyOwnerId) {
     await notifyRunner(notifyOwnerId, uid, {
-      titleFor: (name) => result.reaction === "applause"
-        ? `${name} aplaudió tu conquista`
-        : `A ${name} le gusta tu conquista`,
-      body: "Toca para verla.",
+      titleKey: result.reaction === "applause"
+        ? "postApplauseTitle"
+        : "postLikeTitle",
+      bodyKey: "tapToView",
       data: { type: "post_like", postId },
     });
   }
@@ -1306,7 +1395,7 @@ exports.createConquestComment = onCall({ region: REGION }, async (request) => {
   const author = authorDocument.exists ? authorDocument.data() : {};
   const authorName = typeof author?.displayName === "string"
     ? author.displayName
-    : "Corredor";
+    : "";
   const authorPhotoUrl = typeof author?.photoUrl === "string"
     ? author.photoUrl
     : null;
@@ -1361,7 +1450,7 @@ exports.createConquestComment = onCall({ region: REGION }, async (request) => {
 
   if (result.created && notifyOwnerId) {
     await notifyRunner(notifyOwnerId, uid, {
-      titleFor: (name) => `${name} comentó tu conquista`,
+      titleKey: "postCommentTitle",
       body: text.length > 80 ? `${text.slice(0, 77)}…` : text,
       data: { type: "post_comment", postId },
     });
@@ -1682,8 +1771,8 @@ exports.onFollowWritten = onDocumentWritten(
     // Nueva solicitud en cuenta privada → avisa al seguido.
     if (!beforeData && nowStatus === "pending") {
       await notifyRunner(followeeId, followerId, {
-        titleFor: (name) => `${name} quiere seguirte`,
-        body: "Toca para aceptar o rechazar la solicitud.",
+        titleKey: "followRequestTitle",
+        bodyKey: "followRequestBody",
         data: { type: "follow_request", runnerId: followerId },
       });
       return;
@@ -1692,8 +1781,8 @@ exports.onFollowWritten = onDocumentWritten(
     // Nuevo seguidor directo (cuenta pública) → avisa al seguido.
     if (!beforeData && nowStatus === "accepted") {
       await notifyRunner(followeeId, followerId, {
-        titleFor: (name) => `${name} te sigue`,
-        body: "Toca para ver su perfil.",
+        titleKey: "newFollowerTitle",
+        bodyKey: "newFollowerBody",
         data: { type: "new_follower", runnerId: followerId },
       });
       return;
@@ -1702,8 +1791,8 @@ exports.onFollowWritten = onDocumentWritten(
     // Solicitud aprobada (pending → accepted) → avisa al seguidor.
     if (wasStatus === "pending" && nowStatus === "accepted") {
       await notifyRunner(followerId, followeeId, {
-        titleFor: (name) => `${name} aceptó tu solicitud`,
-        body: "Ya puedes ver sus conquistas.",
+        titleKey: "followAcceptedTitle",
+        bodyKey: "followAcceptedBody",
         data: { type: "follow_accepted", runnerId: followeeId },
       });
     }

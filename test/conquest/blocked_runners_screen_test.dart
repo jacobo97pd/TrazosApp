@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:runrace/l10n/app_localizations.dart';
 import 'package:runrace/models/user_model.dart';
 import 'package:runrace/screens/blocked_runners_screen.dart';
 import 'package:runrace/social/runner_connection.dart';
@@ -46,6 +47,9 @@ void main() {
           ),
         ],
         child: const MaterialApp(
+          locale: Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: BlockedRunnersScreen(currentUserId: 'me'),
         ),
       ),

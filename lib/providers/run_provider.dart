@@ -127,7 +127,10 @@ class RunNotifier extends Notifier<RunState> {
   @override
   RunState build() => const RunState();
 
-  Future<void> startRun() async {
+  Future<void> startRun({
+    required String notificationTitle,
+    required String notificationText,
+  }) async {
     final granted = await _ensureLocationPermission();
     if (!granted) return;
 
@@ -138,7 +141,10 @@ class RunNotifier extends Notifier<RunState> {
     _lastPosTime = null;
     state = const RunState(isRunning: true);
     _startTimer();
-    _startLocationTracking();
+    _startLocationTracking(
+      notificationTitle: notificationTitle,
+      notificationText: notificationText,
+    );
   }
 
   void pauseRun() {
@@ -183,9 +189,16 @@ class RunNotifier extends Notifier<RunState> {
     });
   }
 
-  void _startLocationTracking() {
-    final stream =
-        Geolocator.getPositionStream(locationSettings: _locationSettings());
+  void _startLocationTracking({
+    required String notificationTitle,
+    required String notificationText,
+  }) {
+    final stream = Geolocator.getPositionStream(
+      locationSettings: _locationSettings(
+        notificationTitle: notificationTitle,
+        notificationText: notificationText,
+      ),
+    );
     _locationSub = stream.listen((position) {
       if (state.isPolygonClosed) return; // ya cerrado, ignorar
       final newPoint = LatLng(position.latitude, position.longitude);
@@ -382,7 +395,10 @@ class RunNotifier extends Notifier<RunState> {
     return true;
   }
 
-  LocationSettings _locationSettings() {
+  LocationSettings _locationSettings({
+    required String notificationTitle,
+    required String notificationText,
+  }) {
     if (kIsWeb) {
       return const LocationSettings(
           accuracy: LocationAccuracy.high, distanceFilter: 5);
@@ -394,12 +410,12 @@ class RunNotifier extends Notifier<RunState> {
           distanceFilter: 5,
           intervalDuration: const Duration(seconds: 3),
           // Notificación persistente → el SO mantiene viva la captura de GPS.
-          foregroundNotificationConfig: const ForegroundNotificationConfig(
-            notificationTitle: 'TRAZOS · carrera en curso',
-            notificationText: 'Registrando tu ruta aunque bloquees el móvil.',
+          foregroundNotificationConfig: ForegroundNotificationConfig(
+            notificationTitle: notificationTitle,
+            notificationText: notificationText,
             enableWakeLock: true,
             notificationIcon:
-                AndroidResource(name: 'ic_launcher', defType: 'mipmap'),
+                const AndroidResource(name: 'ic_launcher', defType: 'mipmap'),
           ),
         );
       case TargetPlatform.iOS:

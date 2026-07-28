@@ -9,6 +9,7 @@ import 'package:video_player/video_player.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/strava_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/strava_service.dart';
 import '../widgets/trazos_wordmark.dart';
@@ -137,8 +138,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content:
-                  Text(AppLocalizations.of(context).stravaError(e.toString())),
+              content: Text(
+                AppLocalizations.of(context).stravaError(
+                  localizedStravaErrorDetails(
+                    AppLocalizations.of(context),
+                    e,
+                  ),
+                ),
+              ),
               backgroundColor: AppColors.accent),
         );
       }
@@ -152,8 +159,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     ref.read(authNotifierProvider).whenOrNull(
           error: (e, _) => ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content:
-                    Text(AppLocalizations.of(context).googleError(e.toString())),
+                content: Text(
+                    AppLocalizations.of(context).googleError(e.toString())),
                 backgroundColor: AppColors.accent),
           ),
         );
@@ -222,201 +229,201 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 24),
-                Text(l.welcomeTo, style: AppTextStyles.displayLarge),
-                const SizedBox(height: 10),
-                const TrazosWordmark(width: 230),
-                const SizedBox(height: 8),
-                Text(
-                  _mode == _AuthMode.signIn
-                      ? l.signInSubtitle
-                      : l.signUpSubtitle,
-                  style: AppTextStyles.bodyMedium
-                      .copyWith(color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 40),
-
-                // Nombre (solo registro)
-                if (_mode == _AuthMode.signUp) ...[
-                  TextFormField(
-                    controller: _nameCtrl,
-                    decoration: InputDecoration(
-                      labelText: l.yourName,
-                      prefixIcon: const Icon(Icons.person_outline),
-                    ),
-                    validator: (v) => (v == null || v.trim().length < 2)
-                        ? l.min2Chars
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                TextFormField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: l.email,
-                    prefixIcon: const Icon(Icons.email_outlined),
-                  ),
-                  validator: (v) => (v == null || !v.contains('@'))
-                      ? l.invalidEmail
-                      : null,
-                ),
-                const SizedBox(height: 16),
-
-                TextFormField(
-                  controller: _passCtrl,
-                  obscureText: _obscurePass,
-                  decoration: InputDecoration(
-                    labelText: l.password,
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(_obscurePass
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
-                      onPressed: () =>
-                          setState(() => _obscurePass = !_obscurePass),
-                    ),
-                  ),
-                  validator: (v) => (v == null || v.length < 6)
-                      ? l.min6Chars
-                      : null,
-                ),
-
-                // Confirmar contraseña (solo registro) — evita erratas.
-                if (_mode == _AuthMode.signUp) ...[
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _confirmPassCtrl,
-                    obscureText: _obscurePass,
-                    decoration: InputDecoration(
-                      labelText: l.confirmPassword,
-                      prefixIcon: const Icon(Icons.lock_outline),
-                    ),
-                    validator: (v) => (v != _passCtrl.text)
-                        ? l.passwordsDontMatch
-                        : null,
-                  ),
-                ],
-
-                // ¿Olvidaste la contraseña? (solo inicio de sesión), entre el
-                // campo de contraseña y el botón de acceso.
-                if (_mode == _AuthMode.signIn)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: isLoading ? null : _forgotPassword,
-                      child: Text(l.forgotPassword),
-                    ),
-                  ),
-
-                SizedBox(height: _mode == _AuthMode.signIn ? 12 : 28),
-
-                ElevatedButton(
-                  onPressed: isLoading ? null : _submit,
-                  child: isLoading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2.5, color: AppColors.onAccent))
-                      : Text(_mode == _AuthMode.signIn
-                          ? l.signIn
-                          : l.createAccount),
-                ),
-                const SizedBox(height: 16),
-
-                // Divider OR
-                Row(children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(l.orDivider, style: AppTextStyles.caption),
-                  ),
-                  const Expanded(child: Divider()),
-                ]),
-                const SizedBox(height: 16),
-
-                // Botón Apple — login con Apple (obligatorio en iOS)
-                if (_showAppleButton) ...[
-                  ElevatedButton.icon(
-                    onPressed: isLoading ? null : _signInWithApple,
-                    icon: const Icon(Icons.apple, size: 22),
-                    label: Text(l.continueWithApple),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
-                // Botón Strava — login con Strava
-                OutlinedButton.icon(
-                  onPressed: isLoading ? null : _signInWithStrava,
-                  icon: const Icon(Icons.directions_run, size: 20),
-                  label: Text(l.signInWithStrava),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFFC4C02), // naranja Strava
-                    side:
-                        const BorderSide(color: Color(0xFFFC4C02), width: 1.5),
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Botón Google — login con Google
-                OutlinedButton.icon(
-                  onPressed: isLoading ? null : _signInWithGoogle,
-                  icon: const Icon(Icons.account_circle_rounded, size: 20),
-                  label: Text(l.continueWithGoogle),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.border, width: 1.5),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Toggle modo
-                Center(
-                  child: TextButton(
-                    onPressed: () => setState(() => _mode =
-                        _mode == _AuthMode.signIn
-                            ? _AuthMode.signUp
-                            : _AuthMode.signIn),
-                    child: Text(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 24),
+                    Text(l.welcomeTo, style: AppTextStyles.displayLarge),
+                    const SizedBox(height: 10),
+                    const TrazosWordmark(width: 230),
+                    const SizedBox(height: 8),
+                    Text(
                       _mode == _AuthMode.signIn
-                          ? l.noAccountRegister
-                          : l.haveAccountSignIn,
+                          ? l.signInSubtitle
+                          : l.signUpSubtitle,
+                      style: AppTextStyles.bodyMedium
+                          .copyWith(color: AppColors.textSecondary),
                     ),
-                  ),
-                ),
+                    const SizedBox(height: 40),
 
-                // Acceso a Términos y Política de privacidad.
-                const SizedBox(height: 8),
-                Center(
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(l.legalPrefix, style: AppTextStyles.caption),
-                      _LegalLink(
-                        label: l.termsLink,
-                        onTap: () => _openLegal(_kTermsUrl),
+                    // Nombre (solo registro)
+                    if (_mode == _AuthMode.signUp) ...[
+                      TextFormField(
+                        controller: _nameCtrl,
+                        decoration: InputDecoration(
+                          labelText: l.yourName,
+                          prefixIcon: const Icon(Icons.person_outline),
+                        ),
+                        validator: (v) => (v == null || v.trim().length < 2)
+                            ? l.min2Chars
+                            : null,
                       ),
-                      Text(l.legalAnd, style: AppTextStyles.caption),
-                      _LegalLink(
-                        label: l.privacyLink,
-                        onTap: () => _openLegal(_kPrivacyUrl),
+                      const SizedBox(height: 16),
+                    ],
+
+                    TextFormField(
+                      controller: _emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: l.email,
+                        prefixIcon: const Icon(Icons.email_outlined),
+                      ),
+                      validator: (v) => (v == null || !v.contains('@'))
+                          ? l.invalidEmail
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    TextFormField(
+                      controller: _passCtrl,
+                      obscureText: _obscurePass,
+                      decoration: InputDecoration(
+                        labelText: l.password,
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscurePass
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                          onPressed: () =>
+                              setState(() => _obscurePass = !_obscurePass),
+                        ),
+                      ),
+                      validator: (v) =>
+                          (v == null || v.length < 6) ? l.min6Chars : null,
+                    ),
+
+                    // Confirmar contraseña (solo registro) — evita erratas.
+                    if (_mode == _AuthMode.signUp) ...[
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _confirmPassCtrl,
+                        obscureText: _obscurePass,
+                        decoration: InputDecoration(
+                          labelText: l.confirmPassword,
+                          prefixIcon: const Icon(Icons.lock_outline),
+                        ),
+                        validator: (v) =>
+                            (v != _passCtrl.text) ? l.passwordsDontMatch : null,
                       ),
                     ],
-                  ),
+
+                    // ¿Olvidaste la contraseña? (solo inicio de sesión), entre el
+                    // campo de contraseña y el botón de acceso.
+                    if (_mode == _AuthMode.signIn)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: isLoading ? null : _forgotPassword,
+                          child: Text(l.forgotPassword),
+                        ),
+                      ),
+
+                    SizedBox(height: _mode == _AuthMode.signIn ? 12 : 28),
+
+                    ElevatedButton(
+                      onPressed: isLoading ? null : _submit,
+                      child: isLoading
+                          ? const SizedBox(
+                              height: 22,
+                              width: 22,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2.5, color: AppColors.onAccent))
+                          : Text(_mode == _AuthMode.signIn
+                              ? l.signIn
+                              : l.createAccount),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Divider OR
+                    Row(children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(l.orDivider, style: AppTextStyles.caption),
+                      ),
+                      const Expanded(child: Divider()),
+                    ]),
+                    const SizedBox(height: 16),
+
+                    // Botón Apple — login con Apple (obligatorio en iOS)
+                    if (_showAppleButton) ...[
+                      ElevatedButton.icon(
+                        onPressed: isLoading ? null : _signInWithApple,
+                        icon: const Icon(Icons.apple, size: 22),
+                        label: Text(l.continueWithApple),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.black,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // Botón Strava — login con Strava
+                    OutlinedButton.icon(
+                      onPressed: isLoading ? null : _signInWithStrava,
+                      icon: const Icon(Icons.directions_run, size: 20),
+                      label: Text(l.signInWithStrava),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor:
+                            const Color(0xFFFC4C02), // naranja Strava
+                        side: const BorderSide(
+                            color: Color(0xFFFC4C02), width: 1.5),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Botón Google — login con Google
+                    OutlinedButton.icon(
+                      onPressed: isLoading ? null : _signInWithGoogle,
+                      icon: const Icon(Icons.account_circle_rounded, size: 20),
+                      label: Text(l.continueWithGoogle),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        side: const BorderSide(
+                            color: AppColors.border, width: 1.5),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Toggle modo
+                    Center(
+                      child: TextButton(
+                        onPressed: () => setState(() => _mode =
+                            _mode == _AuthMode.signIn
+                                ? _AuthMode.signUp
+                                : _AuthMode.signIn),
+                        child: Text(
+                          _mode == _AuthMode.signIn
+                              ? l.noAccountRegister
+                              : l.haveAccountSignIn,
+                        ),
+                      ),
+                    ),
+
+                    // Acceso a Términos y Política de privacidad.
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(l.legalPrefix, style: AppTextStyles.caption),
+                          _LegalLink(
+                            label: l.termsLink,
+                            onTap: () => _openLegal(_kTermsUrl),
+                          ),
+                          Text(l.legalAnd, style: AppTextStyles.caption),
+                          _LegalLink(
+                            label: l.privacyLink,
+                            onTap: () => _openLegal(_kPrivacyUrl),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
               ),
             ),
           ),

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../models/chat_message.dart';
 import '../providers/auth_provider.dart';
 import '../providers/club_chat_provider.dart';
@@ -38,22 +40,23 @@ class _ClubChatScreenState extends ConsumerState<ClubChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user   = ref.watch(userProfileProvider).valueOrNull;
+    final l = AppLocalizations.of(context);
+    final user = ref.watch(userProfileProvider).valueOrNull;
     final clubId = user?.clubId;
-    final myUid  = FirebaseAuth.instance.currentUser?.uid;
+    final myUid = FirebaseAuth.instance.currentUser?.uid;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Chat del club')),
+      appBar: AppBar(title: Text(l.clubChatTitle)),
       body: clubId == null
-          ? const Center(child: Text('No estás en ningún club'))
+          ? Center(child: Text(l.notInAClub))
           : Column(
               children: [
                 Expanded(child: _MessageList(clubId: clubId, myUid: myUid)),
                 _Composer(
                   controller: _ctrl,
                   sending: _sending,
-                  onSend: () => _send(clubId, user?.displayName ?? 'Corredor'),
+                  onSend: () => _send(clubId, user?.displayName.trim() ?? ''),
                 ),
               ],
             ),
@@ -68,15 +71,16 @@ class _MessageList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final async = ref.watch(clubMessagesProvider(clubId));
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accent)),
-      error:   (e, _) => Center(child: Text('Error: $e')),
+      loading: () => const Center(
+          child: CircularProgressIndicator(color: AppColors.accent)),
+      error: (e, _) => Center(child: Text(l.errorWithDetails(e.toString()))),
       data: (messages) {
         if (messages.isEmpty) {
           return Center(
-            child: Text('Sé el primero en escribir 👋',
-                style: AppTextStyles.caption),
+            child: Text(l.clubChatEmpty, style: AppTextStyles.caption),
           );
         }
         return ListView.builder(
@@ -100,6 +104,7 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -119,8 +124,9 @@ class _Bubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!mine)
-              Text(message.senderName,
-                  style: AppTextStyles.labelMedium.copyWith(color: AppColors.cyan)),
+              Text(localizedRunnerName(l, message.senderName),
+                  style: AppTextStyles.labelMedium
+                      .copyWith(color: AppColors.cyan)),
             if (!mine) const SizedBox(height: 2),
             Text(message.text,
                 style: AppTextStyles.bodyMedium.copyWith(
@@ -133,15 +139,18 @@ class _Bubble extends StatelessWidget {
 }
 
 class _Composer extends StatelessWidget {
-  const _Composer({required this.controller, required this.sending, required this.onSend});
+  const _Composer(
+      {required this.controller, required this.sending, required this.onSend});
   final TextEditingController controller;
   final bool sending;
   final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(12, 8, 12, MediaQuery.of(context).padding.bottom + 8),
+      padding: EdgeInsets.fromLTRB(
+          12, 8, 12, MediaQuery.of(context).padding.bottom + 8),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
@@ -155,7 +164,7 @@ class _Composer extends StatelessWidget {
               onSubmitted: (_) => onSend(),
               minLines: 1,
               maxLines: 4,
-              decoration: const InputDecoration(hintText: 'Escribe un mensaje…'),
+              decoration: InputDecoration(hintText: l.clubChatMessageHint),
             ),
           ),
           const SizedBox(width: 8),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../progression/challenge.dart';
 import '../progression/progression_config.dart';
 import '../progression/progression_providers.dart';
@@ -12,10 +14,11 @@ class ChallengesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final challenges = ref.watch(challengeStatusesProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Retos')),
+      appBar: AppBar(title: Text(l.challengesTitle)),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: challenges.length,
@@ -32,6 +35,7 @@ class _ChallengeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final c = status.challenge;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -47,15 +51,16 @@ class _ChallengeCard extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: Text(c.title, style: AppTextStyles.titleLarge),
+                child: Text(_challengeTitle(l, c),
+                    style: AppTextStyles.titleLarge),
               ),
-              Text('+${_xp(c)} XP',
+              Text('+${formatLocalizedNumber(l, _xp(c))} XP',
                   style: AppTextStyles.labelLarge
                       .copyWith(color: AppColors.accent)),
             ],
           ),
           const SizedBox(height: 4),
-          Text(c.description, style: AppTextStyles.caption),
+          Text(_challengeDescription(l, c), style: AppTextStyles.caption),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
@@ -71,16 +76,19 @@ class _ChallengeCard extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('${status.current.toStringAsFixed(0)} / ${c.target}',
-                  style: AppTextStyles.caption),
+              Text(
+                '${formatLocalizedNumber(l, status.current)} / '
+                '${formatLocalizedNumber(l, c.target)}',
+                style: AppTextStyles.caption,
+              ),
               if (status.claimed)
-                Text('Completado',
+                Text(l.challengeCompletedStatus,
                     style: AppTextStyles.labelMedium
                         .copyWith(color: AppColors.green))
               else if (status.claimable)
                 _ClaimButton(challengeId: c.id)
               else
-                Text('En progreso', style: AppTextStyles.caption),
+                Text(l.challengeInProgressStatus, style: AppTextStyles.caption),
             ],
           ),
         ],
@@ -93,6 +101,24 @@ class _ChallengeCard extends ConsumerWidget {
               (ProgressionConfig.periodMultiplier[c.period] ?? 1.0))
           .round();
 }
+
+String _challengeTitle(AppLocalizations l, Challenge challenge) =>
+    switch (challenge.id) {
+      'ch.km_5' => l.challengeFirst5KmTitle,
+      'ch.km_20' => l.challengeLongDistanceRunnerTitle,
+      'ch.km_50' => l.challengeHalfCenturyTitle,
+      'ch.km_100' => l.challengeCenturionTitle,
+      _ => l.challengeFallbackTitle,
+    };
+
+String _challengeDescription(AppLocalizations l, Challenge challenge) =>
+    switch (challenge.id) {
+      'ch.km_5' => l.challengeFirst5KmDescription,
+      'ch.km_20' => l.challengeLongDistanceRunnerDescription,
+      'ch.km_50' => l.challengeHalfCenturyDescription,
+      'ch.km_100' => l.challengeCenturionDescription,
+      _ => l.challengeFallbackDescription,
+    };
 
 class _ClaimButton extends ConsumerStatefulWidget {
   const _ClaimButton({required this.challengeId});
@@ -118,6 +144,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return ElevatedButton(
       onPressed: _busy ? null : _claim,
       style: ElevatedButton.styleFrom(
@@ -129,7 +156,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
               height: 16,
               width: 16,
               child: CircularProgressIndicator(strokeWidth: 2))
-          : const Text('Reclamar'),
+          : Text(l.claimChallenge),
     );
   }
 }

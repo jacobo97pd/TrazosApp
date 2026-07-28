@@ -8,6 +8,10 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/theme.dart';
 import '../core/router.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
+import '../l10n/progression_localizations.dart';
+import '../l10n/strava_localizations.dart';
 import '../progression/achievement_engine.dart';
 import '../progression/progression_providers.dart';
 import '../progression/runner_level_calculator.dart';
@@ -25,58 +29,60 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final userAsync = ref.watch(userProfileProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Perfil'),
+        title: Text(l.profileTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.group_outlined),
             onPressed: () => context.push(AppRoutes.corredores),
-            tooltip: 'Corredores',
+            tooltip: l.profileRunnersTooltip,
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push(AppRoutes.settings),
-            tooltip: 'Ajustes',
+            tooltip: l.settingsTitle,
           ),
           IconButton(
             icon: const Icon(Icons.logout_rounded),
             onPressed: () => _confirmSignOut(context, ref),
-            tooltip: 'Cerrar sesión',
+            tooltip: l.profileSignOutAction,
           ),
         ],
       ),
       body: userAsync.when(
         loading: () => const Center(
             child: CircularProgressIndicator(color: AppColors.accent)),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(l.errorWithDetails(e.toString()))),
         data: (user) => user != null
             ? _ProfileContent(user: user)
-            : const Center(child: Text('Sin datos de usuario')),
+            : Center(child: Text(l.profileNoUserData)),
       ),
     );
   }
 
   // Confirma antes de cerrar sesión para evitar toques accidentales.
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context);
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('¿Cerrar sesión?'),
-        content: const Text('Tendrás que volver a iniciar sesión para entrar.'),
+        title: Text(l.profileSignOutDialogTitle),
+        content: Text(l.profileSignOutDialogBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text(l.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.accent),
-            child: const Text('Cerrar sesión'),
+            child: Text(l.profileSignOutAction),
           ),
         ],
       ),
@@ -93,6 +99,8 @@ class _ProfileContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final displayName = localizedRunnerName(l, user.displayName);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -105,7 +113,7 @@ class _ProfileContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(user.displayName, style: AppTextStyles.headlineLarge),
+                  Text(displayName, style: AppTextStyles.headlineLarge),
                   const SizedBox(height: 4),
                   Text(user.email,
                       style: AppTextStyles.caption,
@@ -128,23 +136,23 @@ class _ProfileContent extends StatelessWidget {
           children: [
             Expanded(
                 child: _StatCard(
-              label: 'ZONAS',
-              value: '${user.capturedZones.length}',
+              label: l.profileZonesStatLabel,
+              value: formatLocalizedNumber(l, user.capturedZones.length),
               color: AppColors.accent,
               icon: Icons.flag_rounded,
             )),
             const SizedBox(width: 12),
             Expanded(
                 child: _StatCard(
-              label: 'KM TOTALES',
-              value: user.totalKm.toStringAsFixed(0),
+              label: l.profileTotalKilometersStatLabel,
+              value: formatLocalizedNumber(l, user.totalKm),
               color: AppColors.cyan,
               icon: Icons.route_rounded,
             )),
             const SizedBox(width: 12),
             Expanded(
                 child: _StatCard(
-              label: 'NIVEL',
+              label: l.profileLevelStatLabel,
               value: '${user.level}',
               color: AppColors.gold,
               icon: Icons.star_rounded,
@@ -155,15 +163,15 @@ class _ProfileContent extends StatelessWidget {
 
         _ProfileDestinationCard(
           icon: Icons.landscape_outlined,
-          title: 'Mis conquistas',
-          subtitle: 'Publicaciones, recuerdos e historias',
+          title: l.profileMyConquestsTitle,
+          subtitle: l.profileMyConquestsSubtitle,
           onTap: () => context.push(AppRoutes.myConquests),
         ),
         const SizedBox(height: 12),
         _ProfileDestinationCard(
           icon: Icons.person_off_outlined,
-          title: 'Corredores bloqueados',
-          subtitle: 'Revisa y gestiona tus bloqueos',
+          title: l.blockedRunnersTitle,
+          subtitle: l.profileBlockedRunnersSubtitle,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const BlockedRunnersScreen(),
@@ -177,7 +185,7 @@ class _ProfileContent extends StatelessWidget {
         const SizedBox(height: 16),
 
         // ── Historial de carreras TODO ─────────────────────────────────────
-        Text('Carreras recientes', style: AppTextStyles.headlineMedium),
+        Text(l.profileRecentRunsTitle, style: AppTextStyles.headlineMedium),
         const SizedBox(height: 12),
         // TODO: StreamBuilder de runs/{runId} filtrado por userId
         Container(
@@ -188,7 +196,7 @@ class _ProfileContent extends StatelessWidget {
             border: Border.all(color: AppColors.border),
           ),
           child: Center(
-            child: Text('Próximamente — historial de carreras',
+            child: Text(l.profileRunHistoryComingSoon,
                 style: AppTextStyles.caption),
           ),
         ),
@@ -203,11 +211,13 @@ class _SocialSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final uid = ref.watch(authStateProvider).valueOrNull?.uid;
     if (uid == null) return const SizedBox.shrink();
     final followers = ref.watch(followerCountProvider(uid)).valueOrNull;
     final following = ref.watch(followingCountProvider(uid)).valueOrNull;
-    final pending = ref.watch(myPendingRequestsProvider).valueOrNull ?? const [];
+    final pending =
+        ref.watch(myPendingRequestsProvider).valueOrNull ?? const [];
 
     return Column(
       children: [
@@ -222,7 +232,7 @@ class _SocialSection extends ConsumerWidget {
               Expanded(
                 child: _CountButton(
                   value: followers,
-                  label: 'Seguidores',
+                  label: l.followersLabel,
                   onTap: () => context.push('${AppRoutes.follows}/$uid'),
                 ),
               ),
@@ -230,7 +240,7 @@ class _SocialSection extends ConsumerWidget {
               Expanded(
                 child: _CountButton(
                   value: following,
-                  label: 'Siguiendo',
+                  label: l.followingLabel,
                   onTap: () =>
                       context.push('${AppRoutes.follows}/$uid?tab=following'),
                 ),
@@ -242,9 +252,8 @@ class _SocialSection extends ConsumerWidget {
           const SizedBox(height: 12),
           _ProfileDestinationCard(
             icon: Icons.person_add_alt_1_outlined,
-            title: 'Solicitudes de seguimiento',
-            subtitle:
-                '${pending.length} ${pending.length == 1 ? 'solicitud pendiente' : 'solicitudes pendientes'}',
+            title: l.followRequestsTitle,
+            subtitle: l.profilePendingFollowRequests(pending.length),
             onTap: () => context.push(AppRoutes.followRequests),
           ),
         ],
@@ -261,20 +270,27 @@ class _CountButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Column(
-            children: [
-              Text(value?.toString() ?? '—', style: AppTextStyles.titleLarge),
-              const SizedBox(height: 2),
-              Text(label, style: AppTextStyles.caption),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          children: [
+            Text(
+                value == null
+                    ? l.countUnavailable
+                    : formatLocalizedNumber(l, value!),
+                style: AppTextStyles.titleLarge),
+            const SizedBox(height: 2),
+            Text(label, style: AppTextStyles.caption),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _ProfileDestinationCard extends StatelessWidget {
@@ -372,9 +388,15 @@ class _ProfileAvatarState extends ConsumerState<_ProfileAvatar> {
           .collection('users')
           .doc(uid)
           .update({'photoUrl': url});
-      if (mounted) _snack('Foto de perfil actualizada.');
+      if (mounted) {
+        _snack(AppLocalizations.of(context).profilePhotoUpdatedMessage);
+      }
     } catch (e) {
-      if (mounted) _snack('No se pudo subir la foto: $e');
+      if (mounted) {
+        _snack(
+          AppLocalizations.of(context).profilePhotoUploadError(e.toString()),
+        );
+      }
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -468,6 +490,7 @@ class _LevelBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -475,7 +498,7 @@ class _LevelBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        'Nivel $level',
+        l.runnerLevel(level),
         style: AppTextStyles.labelMedium.copyWith(
           color: AppColors.background,
           fontWeight: FontWeight.w700,
@@ -538,15 +561,22 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
       final service = ref.read(stravaServiceProvider);
       final tokens = await service.connectStrava();
       if (!mounted) return;
+      final l = AppLocalizations.of(context);
       if (tokens == null) {
-        _snack('Conexión con Strava cancelada.');
+        _snack(l.profileStravaConnectionCancelled);
       } else {
-        _snack('Strava conectado como ${tokens.athleteName}.');
+        _snack(l.profileStravaConnectedAs(tokens.athleteName));
         // Importa el historial de km en segundo plano (idempotente)
         unawaited(service.importStravaHistory());
       }
     } catch (e) {
-      if (mounted) _snack('No se pudo conectar con Strava: $e');
+      if (mounted) {
+        _snack(
+          AppLocalizations.of(context).profileStravaConnectionError(
+            localizedStravaErrorDetails(AppLocalizations.of(context), e),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -556,9 +586,17 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
     setState(() => _busy = true);
     try {
       await ref.read(stravaServiceProvider).disconnectStrava();
-      if (mounted) _snack('Strava desconectado.');
+      if (mounted) {
+        _snack(AppLocalizations.of(context).profileStravaDisconnected);
+      }
     } catch (e) {
-      if (mounted) _snack('Error al desconectar: $e');
+      if (mounted) {
+        _snack(
+          AppLocalizations.of(context).profileStravaDisconnectionError(
+            localizedStravaErrorDetails(AppLocalizations.of(context), e),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -569,6 +607,7 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final user = widget.user;
     const stravaOrange = Color(0xFFFC4C02);
     return Container(
@@ -593,11 +632,11 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Strava', style: AppTextStyles.titleMedium),
+                Text(l.profileStravaTitle, style: AppTextStyles.titleMedium),
                 Text(
                   user.isStravaConnected
-                      ? 'Conectado · ID ${user.stravaId}'
-                      : 'Sin conectar',
+                      ? l.profileStravaConnectedId(user.stravaId!)
+                      : l.profileStravaNotConnected,
                   style: AppTextStyles.caption,
                 ),
               ],
@@ -618,7 +657,11 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
                     ? AppColors.textSecondary
                     : stravaOrange,
               ),
-              child: Text(user.isStravaConnected ? 'Desconectar' : 'Conectar'),
+              child: Text(
+                user.isStravaConnected
+                    ? l.profileStravaDisconnectAction
+                    : l.profileStravaConnectAction,
+              ),
             ),
         ],
       ),
@@ -632,6 +675,7 @@ class _ProgressionSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final progress =
         ref.watch(runnerProgressProvider).valueOrNull ?? const RunnerProgress();
     final stats = ref.watch(runnerStatsProvider);
@@ -656,11 +700,12 @@ class _ProgressionSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Text('Nivel ${lvl.level}', style: AppTextStyles.titleLarge),
+              Text(l.runnerLevel(lvl.level), style: AppTextStyles.titleLarge),
               const SizedBox(width: 10),
               StarRating(stars: star.stars, size: 18),
               const Spacer(),
-              Text(star.label, style: AppTextStyles.caption),
+              Text(_localizedRunnerTier(l, star.stars),
+                  style: AppTextStyles.caption),
             ],
           ),
           const SizedBox(height: 10),
@@ -674,11 +719,11 @@ class _ProgressionSection extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text('${lvl.xpIntoLevel} / ${lvl.xpForLevel} XP',
+          Text(l.profileXpProgress(lvl.xpIntoLevel, lvl.xpForLevel),
               style: AppTextStyles.caption),
           const SizedBox(height: 14),
           // Logros (icono en oro si desbloqueado).
-          Text('Logros · $unlocked/${statuses.length}',
+          Text(l.profileAchievementsProgress(unlocked, statuses.length),
               style: AppTextStyles.labelMedium),
           const SizedBox(height: 8),
           Wrap(
@@ -686,9 +731,11 @@ class _ProgressionSection extends ConsumerWidget {
             runSpacing: 8,
             children: [
               for (final s in statuses)
-                Icon(s.achievement.icon,
-                    size: 22,
-                    color: s.unlocked ? AppColors.gold : AppColors.border),
+                _AchievementIcon(
+                  id: s.achievement.id,
+                  icon: s.achievement.icon,
+                  unlocked: s.unlocked,
+                ),
             ],
           ),
           const SizedBox(height: 14),
@@ -698,7 +745,7 @@ class _ProgressionSection extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => context.push(AppRoutes.challenges),
                   icon: const Icon(Icons.emoji_events_outlined, size: 18),
-                  label: const Text('Retos'),
+                  label: Text(l.profileChallengesAction),
                 ),
               ),
               const SizedBox(width: 10),
@@ -706,7 +753,7 @@ class _ProgressionSection extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => context.push(AppRoutes.shoes),
                   icon: const Icon(Icons.directions_walk_rounded, size: 18),
-                  label: const Text('Zapatillas'),
+                  label: Text(l.profileShoesAction),
                 ),
               ),
             ],
@@ -716,3 +763,39 @@ class _ProgressionSection extends ConsumerWidget {
     );
   }
 }
+
+class _AchievementIcon extends StatelessWidget {
+  const _AchievementIcon({
+    required this.id,
+    required this.icon,
+    required this.unlocked,
+  });
+
+  final String id;
+  final IconData icon;
+  final bool unlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final name = localizedAchievementName(l, id);
+    final description = localizedAchievementDescription(l, id);
+    return Tooltip(
+      message: '$name\n$description',
+      child: Icon(
+        icon,
+        size: 22,
+        color: unlocked ? AppColors.gold : AppColors.border,
+      ),
+    );
+  }
+}
+
+String _localizedRunnerTier(AppLocalizations l, int stars) => switch (stars) {
+      1 => l.runnerTierBeginner,
+      2 => l.runnerTierConsistent,
+      3 => l.runnerTierExperienced,
+      4 => l.runnerTierAdvanced,
+      5 => l.runnerTierElite,
+      _ => l.runnerTierUnknown,
+    };

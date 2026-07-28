@@ -9,6 +9,8 @@ import '../conquest/conquest_interaction.dart';
 import '../conquest/conquest_interaction_providers.dart';
 import '../core/router.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../providers/auth_provider.dart';
 import '../services/analytics_service.dart';
 import '../widgets/conquest_comments_sheet.dart';
@@ -41,6 +43,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
     ConquestFeedItem item,
     ReactionType? reaction,
   ) async {
+    final l = AppLocalizations.of(context);
     if (_busyReactions.contains(item.post.id)) return;
     setState(() => _busyReactions.add(item.post.id));
     try {
@@ -57,7 +60,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
             ),
       );
     } catch (_) {
-      _show('No se pudo actualizar la reacción.');
+      _show(l.reactionUpdateError);
     } finally {
       if (mounted) setState(() => _busyReactions.remove(item.post.id));
     }
@@ -77,14 +80,17 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
   }
 
   Future<void> _loadMore() async {
+    final l = AppLocalizations.of(context);
     try {
       await ref.read(conquestFeedProvider.notifier).loadMore();
     } catch (_) {
-      _show('No se pudo cargar la siguiente pÃ¡gina.');
+      _show(l.feedNextPageError);
     }
   }
 
   Future<void> _showActions(ConquestFeedItem item) async {
+    final l = AppLocalizations.of(context);
+    final authorName = localizedRunnerName(l, item.author.displayName);
     final action = await showModalBottomSheet<_FeedAction>(
       context: context,
       builder: (context) => SafeArea(
@@ -93,12 +99,12 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
           children: [
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: const Text('Reportar publicación'),
+              title: Text(l.reportPostAction),
               onTap: () => Navigator.pop(context, _FeedAction.report),
             ),
             ListTile(
               leading: const Icon(Icons.block_rounded),
-              title: Text('Bloquear a ${item.author.displayName}'),
+              title: Text(l.blockRunnerAction(authorName)),
               onTap: () => Navigator.pop(context, _FeedAction.block),
             ),
           ],
@@ -118,9 +124,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
           await ref.read(conquestFeedProvider.notifier).refresh();
         }
         _show(
-          report.created
-              ? 'Gracias. Revisaremos esta publicación.'
-              : 'Ya habías reportado esta publicación.',
+          report.created ? l.reportSubmittedThanks : l.reportAlreadySubmitted,
         );
         break;
       case _FeedAction.block:
@@ -130,21 +134,21 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
   }
 
   Future<void> _confirmBlock(ConquestFeedItem item) async {
+    final l = AppLocalizations.of(context);
+    final authorName = localizedRunnerName(l, item.author.displayName);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('¿Bloquear a ${item.author.displayName}?'),
-        content: const Text(
-          'Dejarás de ver sus conquistas y no podréis interactuar.',
-        ),
+        title: Text(l.blockRunnerTitle(authorName)),
+        content: Text(l.blockRunnerDescription),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(l.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Bloquear'),
+            child: Text(l.runnersBlock),
           ),
         ],
       ),
@@ -160,9 +164,9 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
       ref.invalidate(blockedRunnerIdsProvider);
       ref.invalidate(conquestStoriesProvider);
       await ref.read(conquestFeedProvider.notifier).refresh();
-      _show('${item.author.displayName} ha sido bloqueado.');
+      _show(l.runnerBlocked(authorName));
     } catch (_) {
-      _show('No se pudo bloquear al corredor.');
+      _show(l.blockRunnerError);
     }
   }
 
@@ -276,65 +280,68 @@ class _StoriesSection extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => stories.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.fromLTRB(18, 12, 18, 8),
-          child: Row(
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return stories.when(
+      loading: () => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+        child: Row(
+          children: [
+            Text(l.storiesTitle),
+            const SizedBox(width: 12),
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ],
+        ),
+      ),
+      error: (_, __) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 8, 10, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                l.storiesLoadError,
+                style: AppTextStyles.caption,
+              ),
+            ),
+            TextButton(onPressed: onRetry, child: Text(l.retryAction)),
+          ],
+        ),
+      ),
+      data: (items) {
+        if (items.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 10, bottom: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Historias'),
-              SizedBox(width: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(l.storiesTitle, style: AppTextStyles.titleMedium),
+              ),
+              const SizedBox(height: 8),
               SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ],
-          ),
-        ),
-        error: (_, __) => Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 10, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'No se pudieron cargar las historias.',
-                  style: AppTextStyles.caption,
-                ),
-              ),
-              TextButton(onPressed: onRetry, child: const Text('Reintentar')),
-            ],
-          ),
-        ),
-        data: (items) {
-          if (items.isEmpty) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Text('Historias', style: AppTextStyles.titleMedium),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 94,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, index) => _StoryTile(
-                      item: items[index],
-                      onTap: () => onOpen(items[index]),
-                    ),
+                height: 94,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, index) => _StoryTile(
+                    item: items[index],
+                    onTap: () => onOpen(items[index]),
                   ),
                 ),
-              ],
-            ),
-          );
-        },
-      );
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _StoryTile extends StatelessWidget {
@@ -345,9 +352,8 @@ class _StoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = item.author.displayName.trim().isEmpty
-        ? 'Corredor'
-        : item.author.displayName.trim();
+    final l = AppLocalizations.of(context);
+    final name = localizedRunnerName(l, item.author.displayName);
     final imageUrl = [
       item.post.thumbnailUrl,
       item.post.mediaUrl,
@@ -357,7 +363,7 @@ class _StoryTile extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: 'Abrir historia de $name',
+      label: l.openRunnerStory(name),
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -410,11 +416,12 @@ class _FeedFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     if (!hasMore) {
       return Padding(
         padding: const EdgeInsets.all(20),
         child: Text(
-          'Estás al día.',
+          l.feedUpToDate,
           style: AppTextStyles.caption,
           textAlign: TextAlign.center,
         ),
@@ -430,7 +437,7 @@ class _FeedFooter extends StatelessWidget {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Text('Ver más'),
+            : Text(l.viewMore),
       ),
     );
   }
@@ -440,31 +447,32 @@ class _EmptyFeed extends StatelessWidget {
   const _EmptyFeed();
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.dynamic_feed_outlined,
-                size: 52,
-                color: AppColors.textDisabled,
-              ),
-              const SizedBox(height: 12),
-              Text('Todavía no hay conquistas',
-                  style: AppTextStyles.titleMedium),
-              const SizedBox(height: 6),
-              Text(
-                'Las publicaciones públicas y las de tus conexiones '
-                'aparecerán aquí.',
-                style: AppTextStyles.caption,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.dynamic_feed_outlined,
+              size: 52,
+              color: AppColors.textDisabled,
+            ),
+            const SizedBox(height: 12),
+            Text(l.feedEmptyTitle, style: AppTextStyles.titleMedium),
+            const SizedBox(height: 6),
+            Text(
+              l.feedEmptyDescription,
+              style: AppTextStyles.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _FeedError extends StatelessWidget {
@@ -472,21 +480,23 @@ class _FeedError extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'No se pudo cargar el feed.',
-                style: AppTextStyles.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                  onPressed: onRetry, child: const Text('Reintentar')),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l.feedLoadError,
+              style: AppTextStyles.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

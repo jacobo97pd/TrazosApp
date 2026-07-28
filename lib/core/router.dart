@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../screens/splash_screen.dart';
 import '../screens/onboarding_screen.dart';
@@ -177,8 +178,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
     ],
-    errorBuilder: (_, state) => Scaffold(
-      body: Center(child: Text('Ruta no encontrada: ${state.uri}')),
+    errorBuilder: (context, state) => Scaffold(
+      body: Center(
+        child: Text(
+          AppLocalizations.of(context).routeNotFound(state.uri.toString()),
+        ),
+      ),
     ),
   );
 });

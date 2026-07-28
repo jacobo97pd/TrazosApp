@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/router.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 import '../models/announcement_model.dart';
 import '../models/event_model.dart';
 import '../providers/announcements_provider.dart';
@@ -50,6 +51,7 @@ class _CommunityHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
     final height = 150.0 + topPad;
 
@@ -60,7 +62,7 @@ class _CommunityHeader extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Image.asset(
-            'assets/images/comunidad-fondo.jpeg',
+            'assets/images/comunidad-fondo-localized.png',
             fit: BoxFit.cover,
             alignment: Alignment.centerRight,
             errorBuilder: (_, __, ___) => const ColoredBox(
@@ -71,7 +73,11 @@ class _CommunityHeader extends StatelessWidget {
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.background, Color(0x66000000), Color(0x00000000)],
+                colors: [
+                  AppColors.background,
+                  Color(0x66000000),
+                  Color(0x00000000)
+                ],
                 stops: [0.0, 0.55, 1.0],
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
@@ -96,9 +102,9 @@ class _CommunityHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Comunidad',
-                  style: TextStyle(
+                Text(
+                  l.communityTitle,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 34,
                     fontWeight: FontWeight.w900,
@@ -107,7 +113,7 @@ class _CommunityHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Corre, conquista y comparte.',
+                  l.communityTagline,
                   style: AppTextStyles.bodyMedium
                       .copyWith(color: AppColors.textSecondary),
                 ),
@@ -129,6 +135,7 @@ class _SegmentedToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(6),
@@ -141,8 +148,8 @@ class _SegmentedToggle extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _segment(0, 'Conquistas', Icons.flag_outlined),
-          _segment(1, 'Tablón', Icons.chat_bubble_outline_rounded),
+          _segment(0, l.communityConquestsTab, Icons.flag_outlined),
+          _segment(1, l.communityBoardTab, Icons.chat_bubble_outline_rounded),
         ],
       ),
     );
@@ -165,12 +172,14 @@ class _SegmentedToggle extends StatelessWidget {
             children: [
               Icon(icon,
                   size: 20,
-                  color: selected ? AppColors.onAccent : AppColors.textSecondary),
+                  color:
+                      selected ? AppColors.onAccent : AppColors.textSecondary),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? AppColors.onAccent : AppColors.textSecondary,
+                  color:
+                      selected ? AppColors.onAccent : AppColors.textSecondary,
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                 ),
@@ -196,10 +205,10 @@ class _TablonBoard extends ConsumerStatefulWidget {
 class _TablonBoardState extends ConsumerState<_TablonBoard> {
   _EventFilter _filter = _EventFilter.todos;
 
-  String get _filterLabel => switch (_filter) {
-        _EventFilter.todos => 'Todos',
-        _EventFilter.apuntado => 'Apuntado',
-        _EventFilter.mios => 'Míos',
+  String _filterLabel(AppLocalizations l) => switch (_filter) {
+        _EventFilter.todos => l.communityFilterAll,
+        _EventFilter.apuntado => l.communityFilterAttending,
+        _EventFilter.mios => l.communityFilterMine,
       };
 
   List<EventModel> _apply(List<EventModel> events, String? uid) {
@@ -214,12 +223,13 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
   }
 
   Future<void> _createEvent() async {
+    final l = AppLocalizations.of(context);
     final user = ref.read(userProfileProvider).valueOrNull;
     final clubId = user?.clubId;
     if (clubId == null || clubId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Únete a un club para poder crear eventos.'),
+        SnackBar(
+          content: Text(l.communityJoinClubToCreateEvents),
         ),
       );
       return;
@@ -229,8 +239,10 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final eventsAsync = ref.watch(publicEventsProvider);
-    final announcements = ref.watch(announcementsProvider).valueOrNull ?? const [];
+    final announcements =
+        ref.watch(announcementsProvider).valueOrNull ?? const [];
     final uid = ref.watch(authStateProvider).valueOrNull?.uid;
 
     return ListView(
@@ -246,18 +258,23 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
                 children: [
                   Row(
                     children: [
-                      Text('Eventos abiertos', style: AppTextStyles.headlineMedium),
+                      Text(
+                        l.communityOpenEvents,
+                        style: AppTextStyles.headlineMedium,
+                      ),
                       const SizedBox(width: 6),
                       const Text('🔥', style: TextStyle(fontSize: 18)),
                     ],
                   ),
-                  Text('Apúntate, tengas club o no',
-                      style: AppTextStyles.caption),
+                  Text(
+                    l.communityOpenEventsSubtitle,
+                    style: AppTextStyles.caption,
+                  ),
                 ],
               ),
             ),
             _FilterButton(
-              label: _filterLabel,
+              label: _filterLabel(l),
               onSelected: (f) => setState(() => _filter = f),
             ),
           ],
@@ -273,7 +290,7 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
           error: (e, _) => Padding(
             padding: const EdgeInsets.only(top: 30),
             child: Center(
-              child: Text('No se pudieron cargar los eventos.',
+              child: Text(l.communityEventsLoadError,
                   style: AppTextStyles.caption),
             ),
           ),
@@ -300,7 +317,7 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
           child: ElevatedButton.icon(
             onPressed: _createEvent,
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Crear evento'),
+            label: Text(l.communityCreateEvent),
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
             ),
@@ -309,7 +326,7 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
 
         if (announcements.isNotEmpty) ...[
           const SizedBox(height: 26),
-          Text('Anuncios', style: AppTextStyles.headlineMedium),
+          Text(l.communityAnnouncements, style: AppTextStyles.headlineMedium),
           const SizedBox(height: 12),
           ...announcements.map((a) => _AnnouncementCard(item: a)),
         ],
@@ -326,13 +343,23 @@ class _FilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return PopupMenuButton<_EventFilter>(
       onSelected: onSelected,
       color: AppColors.surface,
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: _EventFilter.todos, child: Text('Todos')),
-        PopupMenuItem(value: _EventFilter.apuntado, child: Text('Apuntado')),
-        PopupMenuItem(value: _EventFilter.mios, child: Text('Míos')),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _EventFilter.todos,
+          child: Text(l.communityFilterAll),
+        ),
+        PopupMenuItem(
+          value: _EventFilter.apuntado,
+          child: Text(l.communityFilterAttending),
+        ),
+        PopupMenuItem(
+          value: _EventFilter.mios,
+          child: Text(l.communityFilterMine),
+        ),
       ],
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -360,6 +387,7 @@ class _EmptyEvents extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 40),
       child: Column(
@@ -367,10 +395,10 @@ class _EmptyEvents extends StatelessWidget {
           const Icon(Icons.event_busy_rounded,
               size: 48, color: AppColors.textDisabled),
           const SizedBox(height: 12),
-          Text('No hay eventos abiertos',
+          Text(l.communityNoOpenEvents,
               style: AppTextStyles.titleMedium, textAlign: TextAlign.center),
           const SizedBox(height: 6),
-          Text('Crea uno y sé el primero en convocar.',
+          Text(l.communityNoOpenEventsSubtitle,
               style: AppTextStyles.caption, textAlign: TextAlign.center),
         ],
       ),

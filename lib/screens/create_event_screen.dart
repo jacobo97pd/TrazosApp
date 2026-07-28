@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 
@@ -19,12 +20,12 @@ class CreateEventScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
-  final _titleCtrl    = TextEditingController();
+  final _titleCtrl = TextEditingController();
   final _locationCtrl = TextEditingController();
-  final _notesCtrl    = TextEditingController();
-  DateTime _dateTime  = DateTime.now().add(const Duration(days: 1));
-  bool _isPublic      = false;
-  bool _saving        = false;
+  final _notesCtrl = TextEditingController();
+  DateTime _dateTime = DateTime.now().add(const Duration(days: 1));
+  bool _isPublic = false;
+  bool _saving = false;
   Uint8List? _imageBytes;
 
   Future<void> _pickImage() async {
@@ -67,14 +68,17 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   }
 
   Future<void> _submit() async {
-    final user   = ref.read(userProfileProvider).valueOrNull;
-    final uid    = FirebaseAuth.instance.currentUser?.uid;
+    final l = AppLocalizations.of(context);
+    final user = ref.read(userProfileProvider).valueOrNull;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final clubId = user?.clubId;
     if (uid == null || clubId == null) return;
 
     if (_titleCtrl.text.trim().isEmpty || _locationCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pon al menos título y lugar.')),
+        SnackBar(
+          content: Text(l.eventTitleLocationRequired),
+        ),
       );
       return;
     }
@@ -82,35 +86,41 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     setState(() => _saving = true);
     try {
       // Necesitamos el nombre del club para denormalizarlo en el evento.
-      final clubSnap =
-          await FirebaseFirestore.instance.collection('clubs').doc(clubId).get();
+      final clubSnap = await FirebaseFirestore.instance
+          .collection('clubs')
+          .doc(clubId)
+          .get();
       final clubName = clubSnap.data()?['name'] as String? ?? 'Club';
 
       String? imageUrl, imagePath;
       if (_imageBytes != null) {
-        final up = await EventsService.uploadImage(uid: uid, bytes: _imageBytes!);
+        final up =
+            await EventsService.uploadImage(uid: uid, bytes: _imageBytes!);
         imageUrl = up.url;
         imagePath = up.path;
       }
 
       await EventsService.create(
-        clubId:      clubId,
-        clubName:    clubName,
-        title:       _titleCtrl.text.trim(),
-        location:    _locationCtrl.text.trim(),
-        dateTime:    _dateTime,
-        notes:       _notesCtrl.text.trim(),
-        isPublic:    _isPublic,
-        creatorUid:  uid,
-        creatorName: user?.displayName ?? 'Corredor',
-        imageUrl:         imageUrl,
+        clubId: clubId,
+        clubName: clubName,
+        title: _titleCtrl.text.trim(),
+        location: _locationCtrl.text.trim(),
+        dateTime: _dateTime,
+        notes: _notesCtrl.text.trim(),
+        isPublic: _isPublic,
+        creatorUid: uid,
+        creatorName: user?.displayName.trim() ?? '',
+        imageUrl: imageUrl,
         imageStoragePath: imagePath,
       );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error al crear: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            l.eventCreateError(e.toString()),
+          ),
+        ));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -119,25 +129,30 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Nuevo evento')),
+      appBar: AppBar(title: Text(l.newEventTitle)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           // Portada opcional del evento.
-          _ImagePickerTile(bytes: _imageBytes, onPick: _pickImage,
+          _ImagePickerTile(
+              bytes: _imageBytes,
+              onPick: _pickImage,
               onRemove: () => setState(() => _imageBytes = null)),
           const SizedBox(height: 16),
           TextField(
             controller: _titleCtrl,
-            decoration: const InputDecoration(labelText: 'Título del evento'),
+            decoration: InputDecoration(labelText: l.eventTitleLabel),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _locationCtrl,
-            decoration: const InputDecoration(
-                labelText: 'Lugar', hintText: 'Ej: Parque del Retiro, Puerta de Alcalá'),
+            decoration: InputDecoration(
+              labelText: l.eventLocationLabel,
+              hintText: l.eventLocationHint,
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -154,12 +169,16 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.schedule_rounded, color: AppColors.textSecondary),
+                  const Icon(Icons.schedule_rounded,
+                      color: AppColors.textSecondary),
                   const SizedBox(width: 12),
-                  Text(DateFormat('EEE dd/MM/yyyy · HH:mm').format(_dateTime),
+                  Text(
+                      DateFormat.yMMMEd(l.localeName)
+                          .add_jm()
+                          .format(_dateTime),
                       style: AppTextStyles.bodyLarge),
                   const Spacer(),
-                  Text('Cambiar', style: AppTextStyles.labelLarge),
+                  Text(l.changeAction, style: AppTextStyles.labelLarge),
                 ],
               ),
             ),
@@ -168,9 +187,12 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
 
           TextField(
             controller: _notesCtrl,
-            minLines: 3, maxLines: 6,
-            decoration: const InputDecoration(
-                labelText: 'Notas', hintText: 'Ritmo, distancia, qué llevar…'),
+            minLines: 3,
+            maxLines: 6,
+            decoration: InputDecoration(
+              labelText: l.eventNotesLabel,
+              hintText: l.eventNotesHint,
+            ),
           ),
           const SizedBox(height: 8),
 
@@ -179,9 +201,9 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
             onChanged: (v) => setState(() => _isPublic = v),
             activeThumbColor: AppColors.accent,
             contentPadding: EdgeInsets.zero,
-            title: const Text('Publicar en el tablón general'),
-            subtitle: Text('Cualquiera podrá verlo y apuntarse, tenga club o no.',
-                style: AppTextStyles.caption),
+            title: Text(l.eventPublishGeneralBoard),
+            subtitle:
+                Text(l.eventPublicDescription, style: AppTextStyles.caption),
           ),
           const SizedBox(height: 24),
 
@@ -189,9 +211,11 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
             onPressed: _saving ? null : _submit,
             child: _saving
                 ? const SizedBox(
-                    width: 20, height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.onAccent))
-                : const Text('Crear evento'),
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2.5, color: AppColors.onAccent))
+                : Text(l.communityCreateEvent),
           ),
         ],
       ),
@@ -212,6 +236,7 @@ class _ImagePickerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     if (bytes != null) {
       return Stack(
         children: [
@@ -233,7 +258,7 @@ class _ImagePickerTile extends StatelessWidget {
               child: IconButton(
                 icon: const Icon(Icons.close_rounded, color: Colors.white),
                 onPressed: onRemove,
-                tooltip: 'Quitar imagen',
+                tooltip: l.removeImage,
               ),
             ),
           ),
@@ -256,7 +281,7 @@ class _ImagePickerTile extends StatelessWidget {
             const Icon(Icons.add_photo_alternate_outlined,
                 color: AppColors.textSecondary, size: 30),
             const SizedBox(height: 8),
-            Text('Añadir portada (opcional)', style: AppTextStyles.caption),
+            Text(l.addOptionalCover, style: AppTextStyles.caption),
           ],
         ),
       ),

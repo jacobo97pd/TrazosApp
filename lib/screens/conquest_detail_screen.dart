@@ -9,6 +9,9 @@ import '../conquest/conquest_interaction_providers.dart';
 import '../conquest/conquest_providers.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/conquest_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../providers/auth_provider.dart';
 import '../services/analytics_service.dart';
 import '../widgets/conquest_comments_sheet.dart';
@@ -53,6 +56,7 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
     ConquestFeedItem item,
     ReactionType? reaction,
   ) async {
+    final l = AppLocalizations.of(context);
     if (_reactionBusy) return;
     setState(() => _reactionBusy = true);
     try {
@@ -71,7 +75,7 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
       ref.invalidate(myConquestReactionProvider(item.post.id));
       ref.invalidate(conquestDetailProvider(item.post.id));
     } catch (_) {
-      _show('No se pudo actualizar la reacción.');
+      _show(l.reactionUpdateError);
     } finally {
       if (mounted) setState(() => _reactionBusy = false);
     }
@@ -90,6 +94,8 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
   }
 
   Future<void> _showActions(ConquestFeedItem item) async {
+    final l = AppLocalizations.of(context);
+    final authorName = localizedRunnerName(l, item.author.displayName);
     final action = await showModalBottomSheet<_PostAction>(
       context: context,
       builder: (context) => SafeArea(
@@ -98,12 +104,12 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.flag_outlined),
-              title: const Text('Reportar publicación'),
+              title: Text(l.reportPostAction),
               onTap: () => Navigator.pop(context, _PostAction.report),
             ),
             ListTile(
               leading: const Icon(Icons.block_rounded),
-              title: Text('Bloquear a ${item.author.displayName}'),
+              title: Text(l.blockRunnerAction(authorName)),
               onTap: () => Navigator.pop(context, _PostAction.block),
             ),
           ],
@@ -124,9 +130,7 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
           ref.invalidate(conquestDetailProvider(item.post.id));
         }
         _show(
-          report.created
-              ? 'Gracias. Revisaremos esta publicación.'
-              : 'Ya habías reportado esta publicación.',
+          report.created ? l.reportSubmittedThanks : l.reportAlreadySubmitted,
         );
         break;
       case _PostAction.block:
@@ -136,21 +140,21 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
   }
 
   Future<void> _confirmBlock(ConquestFeedItem item) async {
+    final l = AppLocalizations.of(context);
+    final authorName = localizedRunnerName(l, item.author.displayName);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('¿Bloquear a ${item.author.displayName}?'),
-        content: const Text(
-          'Dejarás de ver sus conquistas y no podréis interactuar.',
-        ),
+        title: Text(l.blockRunnerTitle(authorName)),
+        content: Text(l.blockRunnerDescription),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(l.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Bloquear'),
+            child: Text(l.runnersBlock),
           ),
         ],
       ),
@@ -175,11 +179,10 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
         context.go(AppRoutes.board);
       }
       messenger.showSnackBar(
-        SnackBar(
-            content: Text('${item.author.displayName} ha sido bloqueado.')),
+        SnackBar(content: Text(l.runnerBlocked(authorName))),
       );
     } catch (_) {
-      _show('No se pudo bloquear al corredor.');
+      _show(l.blockRunnerError);
     }
   }
 
@@ -191,12 +194,13 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final detail = ref.watch(conquestDetailProvider(widget.postId));
     final uid = ref.watch(authStateProvider).valueOrNull?.uid;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Conquista')),
+      appBar: AppBar(title: Text(l.conquestTitle)),
       body: detail.when(
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
@@ -231,7 +235,10 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
-                    'Moderación: ${item.post.moderationStatus}',
+                    localizedConquestModerationStatus(
+                      l,
+                      item.post.moderationStatus,
+                    ),
                     style:
                         AppTextStyles.caption.copyWith(color: AppColors.gold),
                   ),
@@ -251,28 +258,30 @@ class _Unavailable extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.visibility_off_outlined,
-                size: 48,
-                color: AppColors.textDisabled,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Esta conquista ya no está disponible.',
-                style: AppTextStyles.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                  onPressed: onRetry, child: const Text('Reintentar')),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.visibility_off_outlined,
+              size: 48,
+              color: AppColors.textDisabled,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l.conquestUnavailable,
+              style: AppTextStyles.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

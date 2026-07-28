@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../shoes/running_shoe.dart';
 import '../shoes/shoe_providers.dart';
 import '../shoes/shoe_wear_estimator.dart';
@@ -11,22 +13,23 @@ class ShoesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final shoesAsync = ref.watch(shoesProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Mis zapatillas'),
+        title: Text(l.shoesTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.sync_rounded),
-            tooltip: 'Sincronizar con Strava',
+            tooltip: l.syncWithStrava,
             onPressed: () => _sync(context, ref),
           ),
         ],
       ),
       body: shoesAsync.when(
         loading: () => const _ShoeSkeleton(),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(l.errorWithDetails(e.toString()))),
         data: (shoes) => shoes.isEmpty
             ? _Empty(onSync: () => _sync(context, ref))
             : _ShoeList(shoes: shoes),
@@ -35,14 +38,12 @@ class ShoesScreen extends ConsumerWidget {
   }
 
   Future<void> _sync(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-        const SnackBar(content: Text('Sincronizando con Strava…')));
+    messenger.showSnackBar(SnackBar(content: Text(l.shoesSyncing)));
     final n = await ref.read(shoeSyncControllerProvider).sync();
     messenger.showSnackBar(SnackBar(
-      content: Text(n < 0
-          ? 'Conecta Strava y autoriza el acceso para importar zapatillas.'
-          : 'Zapatillas sincronizadas.'),
+      content: Text(n < 0 ? l.shoesConnectStravaToImport : l.shoesSynced),
     ));
   }
 }
@@ -53,6 +54,7 @@ class _ShoeList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final active = shoes.where((s) => s.status != ShoeStatus.retired).toList();
     final totalKm =
         shoes.fold<double>(0, (s, e) => s + e.totalDistanceMeters) / 1000;
@@ -68,12 +70,21 @@ class _ShoeList extends StatelessWidget {
         // Resumen
         Row(
           children: [
-            Expanded(child: _Summary('Pares activos', '${active.length}')),
-            const SizedBox(width: 12),
-            Expanded(child: _Summary('Km totales', totalKm.toStringAsFixed(0))),
+            Expanded(
+              child: _Summary(
+                l.shoesActivePairs,
+                formatLocalizedNumber(l, active.length),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
-                child: _Summary('Principal', (main?.displayName ?? '—'),
+                child: _Summary(
+              l.shoesTotalKm,
+              formatLocalizedNumber(l, totalKm),
+            )),
+            const SizedBox(width: 12),
+            Expanded(
+                child: _Summary(l.shoesPrimary, (main?.displayName ?? '—'),
                     small: true)),
           ],
         ),
@@ -90,11 +101,12 @@ class _ShoeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final wear = const ShoeWearEstimator().estimate(ShoeWearInput(
       distanceMeters: shoe.totalDistanceMeters,
       limitMeters: shoe.recommendedMaxDistanceMeters,
     ));
-    final km = (shoe.totalDistanceMeters / 1000).toStringAsFixed(0);
+    final km = formatLocalizedNumber(l, shoe.totalDistanceMeters / 1000);
     final pct = (wear.percent / 100).clamp(0.0, 1.0);
     final color = wear.percent >= 100
         ? AppColors.accent
@@ -118,7 +130,7 @@ class _ShoeCard extends StatelessWidget {
               Expanded(
                   child:
                       Text(shoe.displayName, style: AppTextStyles.titleLarge)),
-              Text('$km km',
+              Text(l.distanceKilometers(km),
                   style: AppTextStyles.labelLarge
                       .copyWith(color: AppColors.textPrimary)),
             ],
@@ -137,7 +149,7 @@ class _ShoeCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(wear.message, style: AppTextStyles.caption),
+              Text(_wearMessage(l, shoe, wear), style: AppTextStyles.caption),
               Text(
                 shoe.source == ShoeSource.strava ? 'Strava' : 'Trazos',
                 style: AppTextStyles.caption,
@@ -148,6 +160,23 @@ class _ShoeCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _wearMessage(
+  AppLocalizations l,
+  RunningShoe shoe,
+  ShoeWearEstimate wear,
+) {
+  if (shoe.recommendedMaxDistanceMeters <= 0) {
+    return l.shoeWearConfigureLimit;
+  }
+  return switch (wear.status) {
+    WearStatus.nueva => l.shoeWearLikeNew,
+    WearStatus.buenEstado => l.shoeWearGoodCondition,
+    WearStatus.usoAvanzado => l.shoeWearAdvancedUse,
+    WearStatus.revisar => l.shoeWearCheckSole,
+    WearStatus.sustitucion => l.shoeWearReplacementRecommended,
+  };
 }
 
 class _Summary extends StatelessWidget {
@@ -188,6 +217,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -197,12 +227,12 @@ class _Empty extends StatelessWidget {
             const Icon(Icons.directions_walk_rounded,
                 size: 56, color: AppColors.textSecondary),
             const SizedBox(height: 16),
-            Text('Aún no tienes zapatillas',
+            Text(l.shoesEmptyTitle,
                 style: AppTextStyles.headlineMedium,
                 textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Text(
-              'Importa tus zapatillas y su kilometraje desde Strava.',
+              l.shoesEmptyDescription,
               style: AppTextStyles.caption,
               textAlign: TextAlign.center,
             ),
@@ -210,10 +240,10 @@ class _Empty extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: onSync,
               icon: const Icon(Icons.sync_rounded, size: 18),
-              label: const Text('Sincronizar con Strava'),
+              label: Text(l.syncWithStrava),
             ),
             const SizedBox(height: 12),
-            Text(ShoeWearEstimate.disclaimer,
+            Text(l.shoeWearDisclaimer,
                 style: AppTextStyles.caption, textAlign: TextAlign.center),
           ],
         ),

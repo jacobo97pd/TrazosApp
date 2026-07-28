@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:runrace/conquest/conquest_interaction.dart';
 import 'package:runrace/conquest/conquest_interaction_providers.dart';
 import 'package:runrace/conquest/conquest_interaction_repository.dart';
+import 'package:runrace/l10n/app_localizations.dart';
 import 'package:runrace/providers/auth_provider.dart';
 import 'package:runrace/services/analytics_service.dart';
 import 'package:runrace/widgets/conquest_comments_sheet.dart';
@@ -24,6 +25,9 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => Scaffold(
               body: ElevatedButton(

@@ -9,11 +9,12 @@ import 'package:uuid/uuid.dart';
 import '../conquest/conquest_post.dart';
 import '../conquest/conquest_providers.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 
 /// Datos de la conquista para asociar la publicación.
 class ConquestContext {
   const ConquestContext({
-    this.zoneName = 'Territorio',
+    this.zoneName = '',
     this.activityId,
     this.distanceMeters = 0,
     this.durationSeconds = 0,
@@ -78,6 +79,7 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
   Future<void> _submit({required bool private}) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
+    final l = AppLocalizations.of(context);
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -109,9 +111,9 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
       );
       await ref.read(conquestPostRepositoryProvider).create(post);
       if (mounted) Navigator.pop(context);
-      messenger.showSnackBar(const SnackBar(content: Text('Guardado.')));
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('No se pudo guardar: $e')));
+      messenger.showSnackBar(SnackBar(content: Text(l.conquestSaved)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l.conquestSaveError)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -119,6 +121,11 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final zoneName =
+        widget.ctx.zoneName.isEmpty || widget.ctx.zoneName == 'Territorio'
+            ? l.territoryFallbackName
+            : widget.ctx.zoneName;
     // Limita la altura y permite scroll: con el teclado abierto en pantallas
     // pequeñas el contenido nunca desborda.
     final maxHeight = MediaQuery.of(context).size.height * 0.9;
@@ -131,10 +138,9 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Deja tu huella', style: AppTextStyles.headlineMedium),
+            Text(l.leaveMyMark, style: AppTextStyles.headlineMedium),
             const SizedBox(height: 4),
-            Text('Conquistaste ${widget.ctx.zoneName}.',
-                style: AppTextStyles.caption),
+            Text(l.conqueredZone(zoneName), style: AppTextStyles.caption),
             const SizedBox(height: 16),
             if (_pickedBytes != null)
               ClipRRect(
@@ -149,7 +155,7 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                     onPressed: () =>
                         _pick(ImageSource.camera, ConquestType.selfie),
                     icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                    label: const Text('Selfie'),
+                    label: Text(l.selfieAction),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -158,7 +164,7 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                     onPressed: () =>
                         _pick(ImageSource.gallery, ConquestType.photo),
                     icon: const Icon(Icons.image_outlined, size: 18),
-                    label: const Text('Foto'),
+                    label: Text(l.photoAction),
                   ),
                 ),
               ],
@@ -169,13 +175,13 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
               maxLength: 200,
               minLines: 1,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Escribe algo (opcional)',
+              decoration: InputDecoration(
+                labelText: l.optionalCaptionLabel,
               ),
             ),
             Row(
               children: [
-                Text('Visibilidad', style: AppTextStyles.caption),
+                Text(l.visibilityLabel, style: AppTextStyles.caption),
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButton<ConquestVisibility>(
@@ -183,16 +189,16 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                     isExpanded: true,
                     dropdownColor: AppColors.surface,
                     onChanged: (v) => setState(() => _visibility = v!),
-                    items: const [
+                    items: [
                       DropdownMenuItem(
                           value: ConquestVisibility.onlyMe,
-                          child: Text('Solo yo')),
+                          child: Text(l.onlyMeVisibility)),
                       DropdownMenuItem(
                           value: ConquestVisibility.connections,
-                          child: Text('Conexiones')),
+                          child: Text(l.runnersConnections)),
                       DropdownMenuItem(
                           value: ConquestVisibility.public,
-                          child: Text('Público en Trazos')),
+                          child: Text(l.publicOnTrazosVisibility)),
                     ],
                   ),
                 ),
@@ -205,8 +211,8 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
               onChanged:
                   _busy ? null : (value) => setState(() => _isStory = value),
               secondary: const Icon(Icons.auto_awesome_outlined),
-              title: const Text('Compartir como historia'),
-              subtitle: const Text('Desaparece automáticamente en 24 horas'),
+              title: Text(l.shareAsStory),
+              subtitle: Text(l.storyExpiresIn24Hours),
             ),
             const SizedBox(height: 12),
             Row(
@@ -214,7 +220,7 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _busy ? null : () => _submit(private: true),
-                    child: const Text('Guardar en privado'),
+                    child: Text(l.savePrivately),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -226,7 +232,7 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                             height: 18,
                             width: 18,
                             child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Publicar'),
+                        : Text(l.publishAction),
                   ),
                 ),
               ],

@@ -1,0 +1,6 @@
+"NSLocationUsageDescription" = "Trazos needs your location to trace your route and capture zones while you run.";
+"NSLocationWhenInUseUsageDescription" = "Trazos needs your location to trace your route and capture zones while you run.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Trazos uses your location in the background to record your run even when your phone is locked.";
+"NSLocationAlwaysUsageDescription" = "Trazos uses your location in the background to record your run even when your phone is locked.";
+"NSPhotoLibraryUsageDescription" = "Trazos needs access to your photos when you choose an image for your profile or club.";
+"NSCameraUsageDescription" = "Trazos needs access to the camera when you take a photo for your profile or club.";

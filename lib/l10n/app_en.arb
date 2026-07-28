@@ -37,6 +37,15 @@
   "@stravaError": {
     "placeholders": { "error": { "type": "String" } }
   },
+  "stravaBrowserOpenFailure": "Couldn't open the browser for Strava.",
+  "stravaTimeoutFailure": "The request timed out. Check your connection.",
+  "stravaSessionExpiredFailure": "Your Strava session has expired. Reconnect it from your profile.",
+  "stravaRateLimitFailure": "Strava's request limit has been reached. Try again in a few minutes.",
+  "stravaAuthenticationRequiredFailure": "You need to sign in first.",
+  "stravaInvalidRequestFailure": "The Strava request is invalid or incomplete.",
+  "stravaUnavailableFailure": "Couldn't contact Strava. Try again.",
+  "stravaAuthorizationRejectedFailure": "Strava rejected or expired the authorization.",
+  "stravaInvalidResponseFailure": "Strava returned an invalid response.",
   "googleError": "Google error: {error}",
   "@googleError": {
     "placeholders": { "error": { "type": "String" } }
@@ -44,5 +53,658 @@
   "appleError": "Apple error: {error}",
   "@appleError": {
     "placeholders": { "error": { "type": "String" } }
-  }
+  },
+
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "next": "Next",
+  "skip": "Skip",
+  "view": "View",
+  "startRunning": "Start running",
+  "errorWithDetails": "Error: {details}",
+  "@errorWithDetails": {
+    "placeholders": { "details": { "type": "String" } }
+  },
+  "runnerFallbackName": "Runner",
+  "publicVisibility": "Public",
+  "newNotification": "New notification",
+  "routeNotFound": "Route not found: {route}",
+  "@routeNotFound": {
+    "placeholders": { "route": { "type": "String" } }
+  },
+
+  "onboardingConquerZonesTitle": "Conquer zones",
+  "onboardingConquerZonesSubtitle": "Map out routes and capture entire neighborhoods.\nEvery zone you run is yours.",
+  "onboardingCreateClubTitle": "Create your RunClub",
+  "onboardingCreateClubSubtitle": "Team up, add zones, and dominate\nyour city's ranking.",
+  "onboardingDefendTerritoryTitle": "Defend your territory",
+  "onboardingDefendTerritorySubtitle": "If you don't run for 30 days, anyone\ncan take the zone from you.",
+  "splashTagline": "Conquer the city by running",
+  "connectingWithStrava": "Connecting with Strava…",
+
+  "eventDeleteTitle": "Delete event",
+  "eventDeleteConfirmation": "Delete \"{title}\"?",
+  "@eventDeleteConfirmation": {
+    "placeholders": { "title": { "type": "String" } }
+  },
+  "eventFeaturedBadge": "FEATURED",
+  "eventEnded": "Event ended",
+  "eventAttendingLeave": "Attending · Leave",
+  "eventJoin": "Join",
+  "eventAttendeeCount": "{count, plural, =0{No attendees} =1{1 attendee} other{{count} attendees}}",
+  "@eventAttendeeCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "runnersTitle": "Runners",
+  "runnersDiscoverableTitle": "Let others find me",
+  "runnersDiscoverableSubtitle": "Appear in the directory for Trazos users with Strava.",
+  "runnersRequests": "Requests",
+  "runnersAccept": "Accept",
+  "runnersIgnore": "Ignore",
+  "runnersConnections": "Connections",
+  "runnersNoConnections": "You don't have any connections yet.",
+  "runnersSuggestions": "Suggestions",
+  "runnersSuggestionsLoadError": "Suggestions couldn't be loaded.",
+  "runnersEnableDiscovery": "Turn on discoverability to see suggestions.",
+  "runnersNoSuggestions": "No suggestions for now.",
+  "runnersAdd": "Add",
+  "runnersRemoveConnection": "Remove connection",
+  "runnersBlock": "Block",
+
+  "rankingRunClubsTab": "RUNCLUBS",
+  "rankingSoloTab": "SOLO",
+  "rankingHeroTagline": "COMPETE. IMPROVE. CONQUER.",
+  "rankingTerritoryArea": "{area} territory",
+  "@rankingTerritoryArea": {
+    "placeholders": { "area": { "type": "String" } }
+  },
+  "rankingTotalDistance": "TOTAL DISTANCE",
+  "rankingKilometersUnit": "km",
+  "rankingRestTitle": "REST OF THE RANKING",
+  "rankingViewAll": "VIEW ALL",
+  "rankingBattleTopTen": "The battle for the top 10 has just begun.",
+  "rankingEmptyTitle": "There are no champions yet",
+  "rankingEmptySubtitle": "Go for a run and conquer your first zone.",
+  "rankingLoadError": "The ranking couldn't be loaded",
+  "rankingClubMembers": "{count, plural, =1{1 runner} other{{count} runners}}",
+  "@rankingClubMembers": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "rankingClubCityMembers": "{city} · {members}",
+  "@rankingClubCityMembers": {
+    "placeholders": {
+      "city": { "type": "String" },
+      "members": { "type": "String" }
+    }
+  },
+  "rankingDefaultClubName": "RunClub",
+  "rankingLevel": "Level {level}",
+  "@rankingLevel": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "rankingSquareKilometers": "{value} km²",
+  "@rankingSquareKilometers": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "rankingSquareMeters": "{value} m²",
+  "@rankingSquareMeters": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+
+  "communityTitle": "Community",
+  "communityTagline": "Run, conquer and share.",
+  "communityConquestsTab": "Conquests",
+  "communityBoardTab": "Board",
+  "communityFilterAll": "All",
+  "communityFilterAttending": "Going",
+  "communityFilterMine": "Mine",
+  "communityJoinClubToCreateEvents": "Join a club to create events.",
+  "communityOpenEvents": "Open events",
+  "communityOpenEventsSubtitle": "Join in, whether you have a club or not",
+  "communityEventsLoadError": "The events couldn't be loaded.",
+  "communityCreateEvent": "Create event",
+  "communityAnnouncements": "Announcements",
+  "communityNoOpenEvents": "No open events",
+  "communityNoOpenEventsSubtitle": "Create one and be the first to bring people together.",
+
+  "loadingPlaceholder": "…",
+  "countUnavailable": "—",
+  "followersLabel": "Followers",
+  "followingLabel": "Following",
+  "runnerLevel": "Level {level}",
+  "@runnerLevel": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "runnerTierBeginner": "Beginner",
+  "runnerTierConsistent": "Consistent",
+  "runnerTierExperienced": "Experienced",
+  "runnerTierAdvanced": "Advanced",
+  "runnerTierElite": "Elite",
+  "runnerTierUnknown": "Unranked",
+
+  "settingsTitle": "Settings",
+  "settingsClearCacheDialogTitle": "Clear cache?",
+  "settingsClearCacheDialogBody": "Temporarily saved images (profile photos, logos…) will be deleted. Your account and data will not be affected.",
+  "settingsClearAction": "Clear",
+  "settingsCacheClearedMessage": "Cache cleared.",
+  "settingsClearCacheError": "Couldn't clear the cache: {error}",
+  "@settingsClearCacheError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "settingsAccountSection": "Account",
+  "settingsPrivacySection": "Privacy",
+  "settingsApplicationSection": "App",
+  "settingsClearCacheTitle": "Clear cache",
+  "settingsClearCacheSubtitle": "Free up space by deleting temporary images",
+  "settingsVersionTitle": "Version",
+  "settingsLegalSection": "Legal",
+  "settingsTermsOfServiceTitle": "Terms of Service",
+  "settingsPrivacyPolicyTitle": "Privacy Policy",
+  "settingsPrivateAccountTitle": "Private account",
+  "settingsPrivateAccountSubtitle": "Only followers you approve will see your conquests and stories. Requests remain pending until you accept them.",
+
+  "followCommunityTitle": "Community",
+  "followNoFollowersYet": "No followers yet.",
+  "followNotFollowingAnyoneYet": "Not following anyone yet.",
+  "followListLoadError": "Couldn't load the list.",
+  "followRequestsTitle": "Follow requests",
+  "followRequestsLoadError": "Couldn't load follow requests.",
+  "followRequestsEmpty": "You have no pending follow requests.",
+  "followRequestAcceptAction": "Accept",
+  "followRequestRejectTooltip": "Reject",
+
+  "blockedRunnersTitle": "Blocked runners",
+  "blockedRunnersUnblockDialogTitle": "Unblock {displayName}?",
+  "@blockedRunnersUnblockDialogTitle": {
+    "placeholders": { "displayName": { "type": "String" } }
+  },
+  "blockedRunnersUnblockDialogBody": "You'll be able to see each other's public content and interact again. Your previous connection won't be restored automatically.",
+  "blockedRunnersUnblockAction": "Unblock",
+  "blockedRunnersUnblockedMessage": "{displayName} has been unblocked.",
+  "@blockedRunnersUnblockedMessage": {
+    "placeholders": { "displayName": { "type": "String" } }
+  },
+  "blockedRunnersUnblockError": "Couldn't unblock the runner.",
+  "blockedRunnersAvatarSemantics": "{displayName}'s avatar",
+  "@blockedRunnersAvatarSemantics": {
+    "placeholders": { "displayName": { "type": "String" } }
+  },
+  "blockedRunnersRelationshipSubtitle": "You can't see or interact with each other's content",
+  "blockedRunnersEmptyTitle": "You haven't blocked any runners",
+  "blockedRunnersEmptyBody": "You can review and remove your blocks here.",
+  "blockedRunnersLoadError": "Couldn't load blocked runners.",
+  "blockedRunnersRetryAction": "Retry",
+
+  "profileTitle": "Profile",
+  "profileRunnersTooltip": "Runners",
+  "profileSignOutAction": "Sign out",
+  "profileNoUserData": "No user data",
+  "profileSignOutDialogTitle": "Sign out?",
+  "profileSignOutDialogBody": "You'll need to sign in again to continue.",
+  "profileZonesStatLabel": "ZONES",
+  "profileTotalKilometersStatLabel": "TOTAL KM",
+  "profileLevelStatLabel": "LEVEL",
+  "profileMyConquestsTitle": "My conquests",
+  "profileMyConquestsSubtitle": "Posts, memories and stories",
+  "profileBlockedRunnersSubtitle": "Review and manage your blocks",
+  "profileRecentRunsTitle": "Recent runs",
+  "profileRunHistoryComingSoon": "Coming soon — run history",
+  "profilePendingFollowRequests": "{count, plural, =0{No pending requests} =1{1 pending request} other{{count} pending requests}}",
+  "@profilePendingFollowRequests": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "profilePhotoUpdatedMessage": "Profile photo updated.",
+  "profilePhotoUploadError": "Couldn't upload the photo: {error}",
+  "@profilePhotoUploadError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "profileStravaTitle": "Strava",
+  "profileStravaConnectionCancelled": "Strava connection cancelled.",
+  "profileStravaConnectedAs": "Strava connected as {athleteName}.",
+  "@profileStravaConnectedAs": {
+    "placeholders": { "athleteName": { "type": "String" } }
+  },
+  "profileStravaConnectionError": "Couldn't connect to Strava: {error}",
+  "@profileStravaConnectionError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "profileStravaDisconnected": "Strava disconnected.",
+  "profileStravaDisconnectionError": "Couldn't disconnect from Strava: {error}",
+  "@profileStravaDisconnectionError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "profileStravaConnectedId": "Connected · ID {stravaId}",
+  "@profileStravaConnectedId": {
+    "placeholders": { "stravaId": { "type": "String" } }
+  },
+  "profileStravaNotConnected": "Not connected",
+  "profileStravaDisconnectAction": "Disconnect",
+  "profileStravaConnectAction": "Connect",
+  "profileXpProgress": "{currentXp} / {requiredXp} XP",
+  "@profileXpProgress": {
+    "placeholders": {
+      "currentXp": { "type": "int", "format": "decimalPattern" },
+      "requiredXp": { "type": "int", "format": "decimalPattern" }
+    }
+  },
+  "profileAchievementsProgress": "Achievements · {unlocked}/{total}",
+  "@profileAchievementsProgress": {
+    "placeholders": {
+      "unlocked": { "type": "int", "format": "decimalPattern" },
+      "total": { "type": "int", "format": "decimalPattern" }
+    }
+  },
+  "profileChallengesAction": "Challenges",
+  "profileShoesAction": "Running shoes",
+
+  "runnerProfileTitle": "Runner",
+  "runnerProfileNotFound": "Runner not found",
+  "runnerProfilePrivateLevel": "Level {level} · Private account",
+  "@runnerProfilePrivateLevel": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "runnerProfileTerritoryStatLabel": "TERRITORY",
+  "runnerProfilePrivateAccountTitle": "This account is private",
+  "runnerProfilePrivateAccountBody": "Follow this runner to see their conquests and stories.",
+  "runnerProfileFollowRequestedAction": "Requested",
+  "runnerProfileFollowAction": "Follow",
+  "runnerProfileStoriesTitle": "Stories",
+  "runnerProfileAreaSquareKilometers": "{value} km²",
+  "@runnerProfileAreaSquareKilometers": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "runnerProfileAreaSquareMeters": "{value} m²",
+  "@runnerProfileAreaSquareMeters": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+
+  "achievementDistanceFirstKmName": "First kilometer",
+  "achievementDistanceFirstKmDescription": "Run your first kilometer.",
+  "achievementDistanceFirst5kName": "First 5K",
+  "achievementDistanceFirst5kDescription": "Complete a 5 km run.",
+  "achievementDistanceFirst10kName": "First 10K",
+  "achievementDistanceFirst10kDescription": "Complete a 10 km run.",
+  "achievementDistanceHalfMarathonName": "Half marathon",
+  "achievementDistanceHalfMarathonDescription": "Complete a 21.1 km run.",
+  "achievementDistanceMarathonName": "Marathon",
+  "achievementDistanceMarathonDescription": "Complete a 42.2 km run.",
+  "achievementDistanceKm100Name": "100 km",
+  "achievementDistanceKm100Description": "Log 100 km in total.",
+  "achievementDistanceKm500Name": "500 km",
+  "achievementDistanceKm500Description": "Log 500 km in total.",
+  "achievementDistanceKm1000Name": "1,000 km",
+  "achievementDistanceKm1000Description": "Log 1,000 km in total.",
+  "achievementConsistencyFirstWeekName": "First active week",
+  "achievementConsistencyFirstWeekDescription": "Record your first active week.",
+  "achievementConsistencyStreak3Name": "3-day streak",
+  "achievementConsistencyStreak3Description": "Run 3 days in a row.",
+  "achievementConsistencyStreak7Name": "7-day streak",
+  "achievementConsistencyStreak7Description": "Run 7 days in a row.",
+  "achievementConsistencyWeeks4Name": "Four active weeks",
+  "achievementConsistencyWeeks4Description": "Log 4 active weeks.",
+  "achievementConsistencyYearName": "A year of running",
+  "achievementConsistencyYearDescription": "Stay active for 12 consecutive months.",
+  "achievementExplorationFirstStreetName": "First street",
+  "achievementExplorationFirstStreetDescription": "Discover your first street.",
+  "achievementExplorationStreets100Name": "100 streets",
+  "achievementExplorationStreets100Description": "Discover 100 different streets.",
+  "achievementExplorationFirstNeighborhoodName": "First neighborhood",
+  "achievementExplorationFirstNeighborhoodDescription": "Explore your first neighborhood.",
+  "achievementExplorationFirstCityName": "First city",
+  "achievementExplorationFirstCityDescription": "Run in your first city.",
+  "achievementExplorationCities5Name": "Five cities",
+  "achievementExplorationCities5Description": "Run in 5 different cities.",
+  "achievementExplorationFirstCountryName": "Foreign country",
+  "achievementExplorationFirstCountryDescription": "Run in a second country.",
+  "achievementChallengesFirstName": "First challenge",
+  "achievementChallengesFirstDescription": "Complete your first challenge.",
+  "achievementChallengesTenName": "Ten challenges",
+  "achievementChallengesTenDescription": "Complete 10 challenges.",
+  "achievementChallengesFiftyName": "Fifty challenges",
+  "achievementChallengesFiftyDescription": "Complete 50 challenges.",
+  "achievementChallengesFirstLegendaryName": "Legendary challenge",
+  "achievementChallengesFirstLegendaryDescription": "Complete a legendary challenge.",
+  "achievementChallengesMonthlySweepName": "Full month",
+  "achievementChallengesMonthlySweepDescription": "Complete every challenge in a month.",
+  "achievementStravaFirstImportName": "First import",
+  "achievementStravaFirstImportDescription": "Import your first Strava activity.",
+  "achievementStravaImports10Name": "Ten imports",
+  "achievementStravaImports10Description": "Import 10 Strava activities.",
+  "achievementStravaImports100Name": "One hundred imports",
+  "achievementStravaImports100Description": "Import 100 Strava activities.",
+  "achievementStravaYearName": "A year with Strava",
+  "achievementStravaYearDescription": "Stay connected to Strava for a year.",
+  "achievementShoesFirstName": "First pair",
+  "achievementShoesFirstDescription": "Register your first pair of running shoes.",
+  "achievementShoesKm100Name": "100 km in one pair",
+  "achievementShoesKm100Description": "Reach 100 km with one pair of running shoes.",
+  "achievementShoesKm500Name": "500 km in one pair",
+  "achievementShoesKm500Description": "Reach 500 km with one pair of running shoes.",
+  "achievementShoesFirstRetiredName": "Well-earned rest",
+  "achievementShoesFirstRetiredDescription": "Retire your first pair of running shoes.",
+  "achievementShoesRotation3Name": "Rotation",
+  "achievementShoesRotation3Description": "Keep 3 pairs in rotation.",
+  "achievementShoesTotal1000Name": "1,000 km in running shoes",
+  "achievementShoesTotal1000Description": "Log 1,000 km across all your running shoes.",
+  "achievementConquestFirstName": "First conquest",
+  "achievementConquestFirstDescription": "Conquer your first zone.",
+  "achievementConquestTenName": "Conqueror",
+  "achievementConquestTenDescription": "Conquer 10 zones.",
+  "achievementConquestFirstShareName": "Leave your mark",
+  "achievementConquestFirstShareDescription": "Share your first conquest.",
+  "achievementConquestCities5Name": "Urban chronicler",
+  "achievementConquestCities5Description": "Document conquests in 5 cities.",
+  "achievementUnknownName": "Unknown achievement",
+  "achievementUnknownDescription": "Details unavailable.",
+
+  "mapConquerSubtitle": "Conquer zones and compete to be the best",
+  "runAction": "Run",
+  "navMap": "Map",
+  "navRanking": "Ranking",
+  "navProfile": "Profile",
+  "navClub": "Club",
+  "runTimeStat": "TIME",
+  "runDistanceStat": "KM",
+  "runPaceStat": "PACE",
+  "finishRun": "Finish",
+  "runForegroundNotificationTitle": "TRAZOS · run in progress",
+  "runForegroundNotificationText": "Recording your route even when your phone is locked.",
+  "runMinimumDistanceProgress": "{current} / {minimum} m minimum",
+  "@runMinimumDistanceProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "minimum": { "type": "int" }
+    }
+  },
+  "runReturnToStart": "Return to the starting point to close the loop ({distance} m)",
+  "@runReturnToStart": {
+    "placeholders": { "distance": { "type": "int" } }
+  },
+  "areaSquareKilometers": "{value} km²",
+  "@areaSquareKilometers": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "areaSquareMeters": "{value} m²",
+  "@areaSquareMeters": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "territoryConqueredTitle": "Territory conquered!",
+  "enclosureClosedTitle": "Loop closed",
+  "territoryConqueredMessage": "You conquered {area}. Defend it!",
+  "@territoryConqueredMessage": {
+    "placeholders": { "area": { "type": "String" } }
+  },
+  "captureInsufficientDistance": "You must run at least 500 m.",
+  "captureInvalidSpeed": "Invalid speed. The route must be completed running (no bike/car).",
+  "captureAreaTooSmall": "The area is too small. Make a larger loop.",
+  "captureInvalidPolygon": "Invalid loop. Trace the route again.",
+  "captureServerError": "Server error. Try again.",
+  "leaveMyMark": "Leave my mark",
+  "backToMap": "Back to map",
+
+  "challengesTitle": "Challenges",
+  "challengeFirst5KmTitle": "First 5 km",
+  "challengeFirst5KmDescription": "Run a total of 5 km.",
+  "challengeLongDistanceRunnerTitle": "Distance runner",
+  "challengeLongDistanceRunnerDescription": "Run a total of 20 km.",
+  "challengeHalfCenturyTitle": "Half century",
+  "challengeHalfCenturyDescription": "Run a total of 50 km.",
+  "challengeCenturionTitle": "Centurion",
+  "challengeCenturionDescription": "Run a total of 100 km.",
+  "challengeFallbackTitle": "Challenge",
+  "challengeFallbackDescription": "Complete the target to earn the reward.",
+  "challengeCompletedStatus": "Completed",
+  "challengeInProgressStatus": "In progress",
+  "claimChallenge": "Claim",
+
+  "shoesTitle": "My shoes",
+  "syncWithStrava": "Sync with Strava",
+  "shoesSyncing": "Syncing with Strava…",
+  "shoesConnectStravaToImport": "Connect Strava and authorize access to import your shoes.",
+  "shoesSynced": "Shoes synced.",
+  "shoesActivePairs": "Active pairs",
+  "shoesTotalKm": "Total km",
+  "shoesPrimary": "Primary",
+  "distanceKilometers": "{value} km",
+  "@distanceKilometers": {
+    "placeholders": { "value": { "type": "String" } }
+  },
+  "shoeWearConfigureLimit": "Set a limit to estimate wear.",
+  "shoeWearLikeNew": "Like new.",
+  "shoeWearGoodCondition": "In good condition.",
+  "shoeWearAdvancedUse": "Advanced wear.",
+  "shoeWearCheckSole": "Check the sole and cushioning.",
+  "shoeWearReplacementRecommended": "You have exceeded the limit: replacement recommended.",
+  "shoesEmptyTitle": "You don't have any shoes yet",
+  "shoesEmptyDescription": "Import your shoes and mileage from Strava.",
+  "shoeWearDisclaimer": "This is an estimate based on mileage and use. Check your shoes physically.",
+
+  "clubNotFound": "Club not found",
+  "clubCityMemberCount": "{city} · {count, plural, =1{1 member} other{{count} members}}",
+  "@clubCityMemberCount": {
+    "placeholders": {
+      "city": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "clubAdminBadge": "Admin",
+  "clubZonesStat": "ZONES",
+  "clubTotalKmStat": "TOTAL KM",
+  "clubChatAction": "Chat",
+  "clubEventsAction": "Events",
+  "leaveClubAction": "Leave club",
+  "clubAdminLeaveNotice": "You are the admin. If you leave, the club will be transferred to the longest-standing member (or deleted if you are the only one).",
+  "clubLogoUpdated": "Club logo updated.",
+  "clubLogoUploadError": "Couldn't upload the logo: {error}",
+  "@clubLogoUploadError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "clubAdminLeaveConfirmation": "You are the admin of {name}. If you leave, the club will be transferred to the longest-standing member (or deleted if you are the only one). Continue?",
+  "@clubAdminLeaveConfirmation": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "clubLeaveConfirmation": "Are you sure you want to leave {name}?",
+  "@clubLeaveConfirmation": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "continueAction": "Continue",
+  "confirmTitle": "Confirm",
+  "clubLeaveIrreversibleConfirmation": "This action can't be undone. Are you sure you want to leave the club?",
+  "noAction": "No",
+  "yesLeaveClub": "Yes, leave",
+  "clubLeftSuccess": "You have left the club.",
+  "clubLeaveError": "Couldn't leave the club: {error}",
+  "@clubLeaveError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "clubInviteCodeLabel": "Invite code",
+  "clubCodeCopied": "Code copied",
+  "minCharacters": "At least {count} characters",
+  "@minCharacters": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "clubCodeNotFound": "Club code not found",
+  "joinOrCreateClubTitle": "Join or create a club",
+  "clubTeamRankingSubtitle": "Run as a team and dominate the ranking",
+  "createRunClubTitle": "Create a new RunClub",
+  "clubNameLabel": "Club name",
+  "cityLabel": "City",
+  "createClubAction": "Create club",
+  "orJoinWithCode": "or join with a code",
+  "clubEventsTitle": "Club events",
+  "notInAClub": "You aren't in a club",
+  "clubEventsEmptyTitle": "No events yet",
+  "clubEventsEmptyDescription": "Create one with the button below and make plans with your club.",
+  "clubChatTitle": "Club chat",
+  "clubChatEmpty": "Be the first to write 👋",
+  "clubChatMessageHint": "Write a message…",
+
+  "eventTitleLocationRequired": "Add at least a title and location.",
+  "eventCreateError": "Couldn't create the event: {error}",
+  "@eventCreateError": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "newEventTitle": "New event",
+  "eventTitleLabel": "Event title",
+  "eventLocationLabel": "Location",
+  "eventLocationHint": "E.g. Retiro Park, Puerta de Alcalá",
+  "changeAction": "Change",
+  "eventNotesLabel": "Notes",
+  "eventNotesHint": "Pace, distance, what to bring…",
+  "eventPublishGeneralBoard": "Post to the general board",
+  "eventPublicDescription": "Anyone can see it and join, whether they have a club or not.",
+  "removeImage": "Remove image",
+  "addOptionalCover": "Add cover (optional)",
+
+  "settingsEmailTitle": "Email",
+
+  "myConquestsTitle": "My conquests",
+  "myConquestsLoadError": "Your conquests couldn't be loaded.",
+  "youFallbackName": "You",
+  "onlyMeVisibility": "Only me",
+  "groupVisibility": "Group",
+  "archivedVisibility": "{visibility} · Archived",
+  "@archivedVisibility": {
+    "placeholders": { "visibility": { "type": "String" } }
+  },
+  "conquestViews": "{count, plural, =0{No views} =1{1 view} other{{count} views}}",
+  "@conquestViews": {
+    "placeholders": {
+      "count": { "type": "int", "format": "decimalPattern" }
+    }
+  },
+  "conquestUnderReview": "This post is under review",
+  "conquestHidden": "This post is hidden",
+  "conquestRemoved": "This post was removed",
+  "conquestModerationStatus": "Moderation status: {status}",
+  "@conquestModerationStatus": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "myConquestsEmptyTitle": "You haven't shared any conquests yet",
+  "myConquestsEmptyDescription": "After conquering a zone, you can save a photo, a story or a memory.",
+  "retryAction": "Retry",
+
+  "reactionUpdateError": "Couldn't update the reaction.",
+  "reportPostAction": "Report post",
+  "blockRunnerAction": "Block {name}",
+  "@blockRunnerAction": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "reportSubmittedThanks": "Thank you. We'll review this post.",
+  "reportAlreadySubmitted": "You already reported this post.",
+  "blockRunnerTitle": "Block {name}?",
+  "@blockRunnerTitle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "blockRunnerDescription": "You will stop seeing their conquests and won't be able to interact with each other.",
+  "runnerBlocked": "{name} has been blocked.",
+  "@runnerBlocked": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "blockRunnerError": "Couldn't block the runner.",
+  "conquestTitle": "Conquest",
+  "conquestUnavailable": "This conquest is no longer available.",
+  "feedNextPageError": "Couldn't load the next page.",
+  "storiesTitle": "Stories",
+  "storiesLoadError": "Stories couldn't be loaded.",
+  "openRunnerStory": "Open {name}'s story",
+  "@openRunnerStory": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "feedUpToDate": "You're all caught up.",
+  "viewMore": "View more",
+  "feedEmptyTitle": "There are no conquests yet",
+  "feedEmptyDescription": "Public posts and posts from your connections will appear here.",
+  "feedLoadError": "The feed couldn't be loaded.",
+
+  "conquestSaved": "Saved.",
+  "conquestSaveError": "Couldn't save the conquest.",
+  "territoryFallbackName": "Territory",
+  "conqueredZone": "You conquered {zone}.",
+  "@conqueredZone": {
+    "placeholders": { "zone": { "type": "String" } }
+  },
+  "selfieAction": "Selfie",
+  "photoAction": "Photo",
+  "optionalCaptionLabel": "Write something (optional)",
+  "visibilityLabel": "Visibility",
+  "publicOnTrazosVisibility": "Public on Trazos",
+  "shareAsStory": "Share as a story",
+  "storyExpiresIn24Hours": "Automatically disappears after 24 hours",
+  "savePrivately": "Save privately",
+  "publishAction": "Publish",
+
+  "moreOptions": "More options",
+  "conquestImageSemantics": "Image of {name}'s conquest",
+  "@conquestImageSemantics": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "likeAction": "Like",
+  "applauseAction": "Applause",
+  "commentsTitle": "Comments",
+  "likeCountSemantics": "{count, plural, =0{No likes} =1{1 like} other{{count} likes}}",
+  "@likeCountSemantics": {
+    "placeholders": {
+      "count": { "type": "int", "format": "decimalPattern" }
+    }
+  },
+  "applauseCountSemantics": "{count, plural, =0{No applause} =1{1 applause} other{{count} applause}}",
+  "@applauseCountSemantics": {
+    "placeholders": {
+      "count": { "type": "int", "format": "decimalPattern" }
+    }
+  },
+  "commentsCountSemantics": "{count, plural, =0{No comments} =1{1 comment} other{{count} comments}}",
+  "@commentsCountSemantics": {
+    "placeholders": {
+      "count": { "type": "int", "format": "decimalPattern" }
+    }
+  },
+  "durationMinutes": "{count, plural, =1{1 min} other{{count} min}}",
+  "@durationMinutes": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "avatarSemantics": "{name}'s avatar",
+  "@avatarSemantics": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "storyBadge": "Story",
+
+  "invalidComment": "Invalid comment.",
+  "commentPublishError": "Couldn't post the comment.",
+  "commentDeleteError": "Couldn't delete the comment.",
+  "closeAction": "Close",
+  "commentsLoadError": "Comments couldn't be loaded.",
+  "commentsEmpty": "Be the first to comment.",
+  "commentHint": "Write a comment",
+  "publishComment": "Post comment",
+  "deleteComment": "Delete comment",
+
+  "invalidReportDetails": "The details aren't valid.",
+  "reportSubmitError": "Couldn't submit the report.",
+  "reportPrivacyDescription": "We'll review the content without sharing your identity with the author.",
+  "reportReasonLabel": "Reason",
+  "optionalReportDetails": "Details (optional)",
+  "submitReport": "Submit report",
+  "reportReasonSpam": "Spam",
+  "reportReasonHarassment": "Harassment",
+  "reportReasonHateSpeech": "Hate speech",
+  "reportReasonViolence": "Violence",
+  "reportReasonSexualContent": "Sexual content",
+  "reportReasonDangerousActivity": "Dangerous activity",
+  "reportReasonPrivacy": "Privacy",
+  "reportReasonMisinformation": "Misinformation",
+  "reportReasonOther": "Other reason",
+
+  "challengeCompletedCelebration": "Challenge completed!",
+  "levelReached": "Level {level} reached!",
+  "@levelReached": {
+    "placeholders": { "level": { "type": "int" } }
+  },
+  "newAchievement": "New achievement: {name}",
+  "@newAchievement": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "greatAction": "Great"
 }

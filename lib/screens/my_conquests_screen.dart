@@ -7,6 +7,8 @@ import '../conquest/conquest_post.dart';
 import '../conquest/conquest_providers.dart';
 import '../core/router.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/conquest_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/analytics_service.dart';
 import '../widgets/conquest_post_card.dart';
@@ -33,18 +35,19 @@ class _MyConquestsScreenState extends ConsumerState<MyConquestsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final postsAsync = ref.watch(myPostsProvider);
     final user = ref.watch(userProfileProvider).valueOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Mis conquistas')),
+      appBar: AppBar(title: Text(l.myConquestsTitle)),
       body: postsAsync.when(
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
         error: (error, _) => _ErrorState(
-          message: 'No se pudieron cargar tus conquistas.',
+          message: l.myConquestsLoadError,
           onRetry: () => ref.invalidate(myPostsProvider),
         ),
         data: (posts) {
@@ -57,11 +60,13 @@ class _MyConquestsScreenState extends ConsumerState<MyConquestsScreen> {
             itemCount: visible.length,
             itemBuilder: (context, index) {
               final post = visible[index];
+              final displayName = user?.displayName.trim() ?? '';
               final item = ConquestFeedItem(
                 post: post,
                 author: ConquestAuthor(
                   userId: post.userId,
-                  displayName: user?.displayName ?? 'Tú',
+                  displayName:
+                      displayName.isEmpty ? l.youFallbackName : displayName,
                   photoUrl: user?.photoUrl,
                 ),
               );
@@ -95,11 +100,12 @@ class _OwnershipMeta extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final visibility = switch (post.visibility) {
-      ConquestVisibility.public => 'Pública',
-      ConquestVisibility.connections => 'Conexiones',
-      ConquestVisibility.group => 'Grupo',
-      ConquestVisibility.onlyMe => 'Solo yo',
+      ConquestVisibility.public => l.publicVisibility,
+      ConquestVisibility.connections => l.runnersConnections,
+      ConquestVisibility.group => l.groupVisibility,
+      ConquestVisibility.onlyMe => l.onlyMeVisibility,
     };
     final views =
         post.isStory ? ref.watch(storyViewCountProvider(post.id)) : null;
@@ -117,7 +123,7 @@ class _OwnershipMeta extends ConsumerWidget {
           const SizedBox(width: 5),
           Flexible(
             child: Text(
-              post.isArchived ? '$visibility · Archivada' : visibility,
+              post.isArchived ? l.archivedVisibility(visibility) : visibility,
               style: AppTextStyles.caption,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -125,7 +131,7 @@ class _OwnershipMeta extends ConsumerWidget {
           ),
           const Spacer(),
           if (views != null)
-            Text('$views visualizaciones', style: AppTextStyles.caption),
+            Text(l.conquestViews(views), style: AppTextStyles.caption),
         ],
       ),
     );
@@ -138,12 +144,8 @@ class _ModerationNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = switch (status) {
-      'under_review' => 'Esta publicación está en revisión',
-      'hidden' => 'Esta publicación está oculta',
-      'removed' => 'Esta publicación fue retirada',
-      _ => 'Estado de moderación: $status',
-    };
+    final l = AppLocalizations.of(context);
+    final label = localizedConquestModerationStatus(l, status);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -172,31 +174,32 @@ class _EmptyState extends StatelessWidget {
   const _EmptyState();
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.landscape_outlined,
-                size: 52,
-                color: AppColors.textDisabled,
-              ),
-              const SizedBox(height: 12),
-              Text('Aún no has compartido conquistas',
-                  style: AppTextStyles.titleMedium),
-              const SizedBox(height: 6),
-              Text(
-                'Después de conquistar una zona podrás guardar una foto, '
-                'una historia o un recuerdo.',
-                style: AppTextStyles.caption,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.landscape_outlined,
+              size: 52,
+              color: AppColors.textDisabled,
+            ),
+            const SizedBox(height: 12),
+            Text(l.myConquestsEmptyTitle, style: AppTextStyles.titleMedium),
+            const SizedBox(height: 6),
+            Text(
+              l.myConquestsEmptyDescription,
+              style: AppTextStyles.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _ErrorState extends StatelessWidget {
@@ -205,18 +208,20 @@ class _ErrorState extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(message, style: AppTextStyles.bodyMedium),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                  onPressed: onRetry, child: const Text('Reintentar')),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, style: AppTextStyles.bodyMedium),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../conquest/conquest_interaction.dart';
 import '../conquest/conquest_interaction_providers.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../providers/auth_provider.dart';
 import '../services/analytics_service.dart';
 
@@ -58,6 +60,7 @@ class _ConquestCommentsSheetState
 
   Future<void> _send() async {
     if (_sending) return;
+    final l = AppLocalizations.of(context);
     setState(() => _sending = true);
     try {
       final interaction = ref.read(conquestInteractionControllerProvider);
@@ -73,23 +76,24 @@ class _ConquestCommentsSheetState
       _controller.clear();
       _pendingCommentId = null;
       widget.onChanged?.call();
-    } on ArgumentError catch (error) {
-      _show(error.message?.toString() ?? 'Comentario no válido.');
+    } on ArgumentError {
+      _show(l.invalidComment);
     } catch (_) {
-      _show('No se pudo publicar el comentario.');
+      _show(l.commentPublishError);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
 
   Future<void> _delete(ConquestComment comment) async {
+    final l = AppLocalizations.of(context);
     try {
       await ref
           .read(conquestInteractionControllerProvider)
           .deleteComment(widget.postId, comment.id);
       widget.onChanged?.call();
     } catch (_) {
-      _show('No se pudo eliminar el comentario.');
+      _show(l.commentDeleteError);
     }
   }
 
@@ -101,6 +105,7 @@ class _ConquestCommentsSheetState
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final comments = ref.watch(conquestCommentsProvider(widget.postId));
     final currentUid = ref.watch(authStateProvider).valueOrNull?.uid;
     return Padding(
@@ -115,13 +120,13 @@ class _ConquestCommentsSheetState
               children: [
                 Expanded(
                   child: Text(
-                    'Comentarios',
+                    l.commentsTitle,
                     style: AppTextStyles.headlineMedium,
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  tooltip: 'Cerrar',
+                  tooltip: l.closeAction,
                   icon: const Icon(Icons.close_rounded),
                 ),
               ],
@@ -135,14 +140,14 @@ class _ConquestCommentsSheetState
               ),
               error: (_, __) => Center(
                 child: Text(
-                  'No se pudieron cargar los comentarios.',
+                  l.commentsLoadError,
                   style: AppTextStyles.caption,
                 ),
               ),
               data: (items) => items.isEmpty
                   ? Center(
                       child: Text(
-                        'Sé el primero en comentar.',
+                        l.commentsEmpty,
                         style: AppTextStyles.caption,
                       ),
                     )
@@ -174,8 +179,8 @@ class _ConquestCommentsSheetState
                     maxLines: 4,
                     maxLength: ConquestInteractionValidation.maxCommentLength,
                     textInputAction: TextInputAction.newline,
-                    decoration: const InputDecoration(
-                      hintText: 'Escribe un comentario',
+                    decoration: InputDecoration(
+                      hintText: l.commentHint,
                       counterText: '',
                     ),
                   ),
@@ -183,7 +188,7 @@ class _ConquestCommentsSheetState
                 const SizedBox(width: 8),
                 IconButton.filled(
                   onPressed: _sending ? null : _send,
-                  tooltip: 'Publicar comentario',
+                  tooltip: l.publishComment,
                   icon: _sending
                       ? const SizedBox(
                           width: 18,
@@ -209,9 +214,9 @@ class _CommentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = comment.authorName.trim().isEmpty
-        ? 'T'
-        : comment.authorName.trim()[0].toUpperCase();
+    final l = AppLocalizations.of(context);
+    final authorName = localizedRunnerName(l, comment.authorName);
+    final initial = authorName[0].toUpperCase();
     return ListTile(
       leading: CircleAvatar(
         foregroundImage:
@@ -223,10 +228,10 @@ class _CommentTile extends StatelessWidget {
       title: Row(
         children: [
           Expanded(
-            child: Text(comment.authorName, style: AppTextStyles.labelLarge),
+            child: Text(authorName, style: AppTextStyles.labelLarge),
           ),
           Text(
-            DateFormat('dd MMM · HH:mm').format(comment.createdAt),
+            DateFormat.MMMd(l.localeName).add_jm().format(comment.createdAt),
             style: AppTextStyles.caption,
           ),
         ],
@@ -239,7 +244,7 @@ class _CommentTile extends StatelessWidget {
           ? null
           : IconButton(
               onPressed: onDelete,
-              tooltip: 'Eliminar comentario',
+              tooltip: l.deleteComment,
               icon: const Icon(Icons.delete_outline_rounded, size: 20),
             ),
     );

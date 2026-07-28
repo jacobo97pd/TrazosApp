@@ -88,7 +88,7 @@ class CallableConquestFeedRepository implements ConquestFeedRepository {
       post: post,
       author: ConquestAuthor(
         userId: authorData['userId'] as String? ?? post.userId,
-        displayName: authorData['displayName'] as String? ?? 'Corredor',
+        displayName: authorData['displayName'] as String? ?? '',
         photoUrl: authorData['photoUrl'] as String?,
       ),
       myReaction: _enumByName(
