@@ -53,7 +53,7 @@ Future<Uint8List> buildAvatarMarker({
       text: TextSpan(
         text: initials,
         style: TextStyle(
-          color: Colors.white,
+          color: const Color(0xFF0A0A0F),
           fontSize: size * 0.34,
           fontWeight: FontWeight.w700,
         ),

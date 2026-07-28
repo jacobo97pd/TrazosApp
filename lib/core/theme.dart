@@ -8,7 +8,8 @@ abstract final class AppColors {
   static const surfaceAlt = Color(0xFF1C1C26);
   static const border = Color(0xFF2A2A38);
 
-  static const accent = Color(0xFFFF4D6D); // rojo principal
+  static const accent = Color(0xFFC6F135); // lima principal
+  static const onAccent = Color(0xFF0A0A0F); // texto/iconos sobre el lima
   static const cyan = Color(0xFF00E5FF);
   static const green = Color(0xFF39FF7A);
   static const gold = Color(0xFFFFB800);
@@ -19,7 +20,7 @@ abstract final class AppColors {
 
   // Gradientes
   static const gradientAccent = LinearGradient(
-    colors: [Color(0xFFFF4D6D), Color(0xFFFF1744)],
+    colors: [Color(0xFFD4FF52), Color(0xFF9FD400)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -36,7 +37,7 @@ abstract final class AppColors {
 
   // Colores de zona según propietario
   static const zoneFree = Color(0xFF2A2A38);
-  static const zoneOwned = Color(0xFFFF4D6D);
+  static const zoneOwned = Color(0xFFC6F135);
   static const zoneClub = Color(0xFF00E5FF);
   static const zoneExpiring = Color(0xFFFFB800);
 }
@@ -98,7 +99,7 @@ ThemeData buildAppTheme() {
   const colorScheme = ColorScheme(
     brightness: Brightness.dark,
     primary: AppColors.accent,
-    onPrimary: AppColors.textPrimary,
+    onPrimary: AppColors.onAccent,
     secondary: AppColors.cyan,
     onSecondary: AppColors.background,
     error: Color(0xFFCF6679),
@@ -138,7 +139,7 @@ ThemeData buildAppTheme() {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: AppColors.onAccent,
         elevation: 0,
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -212,10 +213,10 @@ ThemeData buildAppTheme() {
       ),
       indicatorSize: TabBarIndicatorSize.tab,
       labelStyle:
-          AppTextStyles.labelLarge.copyWith(color: AppColors.textPrimary),
+          AppTextStyles.labelLarge.copyWith(color: AppColors.onAccent),
       unselectedLabelStyle:
           AppTextStyles.labelLarge.copyWith(color: AppColors.textSecondary),
-      labelColor: AppColors.textPrimary,
+      labelColor: AppColors.onAccent,
       unselectedLabelColor: AppColors.textSecondary,
     ),
 
@@ -232,7 +233,7 @@ ThemeData buildAppTheme() {
     // FloatingActionButton accent
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppColors.accent,
-      foregroundColor: AppColors.textPrimary,
+      foregroundColor: AppColors.onAccent,
       elevation: 4,
       shape: CircleBorder(),
     ),

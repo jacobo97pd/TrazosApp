@@ -150,7 +150,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           fontSize: size * 0.42,
           fontFamily: icon.fontFamily,
           package: icon.fontPackage,
-          color: Colors.white,
+          color: AppColors.onAccent,
         ),
       )
       ..layout();

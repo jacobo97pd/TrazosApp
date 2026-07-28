@@ -165,12 +165,12 @@ class _SegmentedToggle extends StatelessWidget {
             children: [
               Icon(icon,
                   size: 18,
-                  color: selected ? Colors.white : AppColors.textSecondary),
+                  color: selected ? AppColors.onAccent : AppColors.textSecondary),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.white : AppColors.textSecondary,
+                  color: selected ? AppColors.onAccent : AppColors.textSecondary,
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),

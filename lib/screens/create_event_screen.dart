@@ -190,7 +190,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
             child: _saving
                 ? const SizedBox(
                     width: 20, height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.onAccent))
                 : const Text('Crear evento'),
           ),
         ],

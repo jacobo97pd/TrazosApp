@@ -262,7 +262,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           height: 22,
                           width: 22,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2.5, color: Colors.white))
+                              strokeWidth: 2.5, color: AppColors.onAccent))
                       : Text(_mode == _AuthMode.signIn
                           ? 'Iniciar sesión'
                           : 'Crear cuenta'),

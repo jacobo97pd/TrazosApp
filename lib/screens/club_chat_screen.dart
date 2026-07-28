@@ -124,7 +124,7 @@ class _Bubble extends StatelessWidget {
             if (!mine) const SizedBox(height: 2),
             Text(message.text,
                 style: AppTextStyles.bodyMedium.copyWith(
-                    color: mine ? Colors.white : AppColors.textPrimary)),
+                    color: mine ? AppColors.onAccent : AppColors.textPrimary)),
           ],
         ),
       ),
@@ -164,7 +164,7 @@ class _Composer extends StatelessWidget {
             icon: const Icon(Icons.send_rounded),
             style: IconButton.styleFrom(
               backgroundColor: AppColors.accent,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onAccent,
             ),
           ),
         ],

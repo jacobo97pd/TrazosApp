@@ -348,7 +348,7 @@ class _InitialAvatar extends StatelessWidget {
       child: Text(
         initial,
         style: AppTextStyles.caption.copyWith(
-          color: Colors.white,
+          color: AppColors.onAccent,
           fontWeight: FontWeight.w700,
         ),
       ),

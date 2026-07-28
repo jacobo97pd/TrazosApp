@@ -446,7 +446,7 @@ class _ProfileAvatarState extends ConsumerState<_ProfileAvatar> {
                 border: Border.all(color: AppColors.background, width: 2),
               ),
               child: const Icon(Icons.camera_alt_rounded,
-                  size: 13, color: Colors.white),
+                  size: 13, color: AppColors.onAccent),
             ),
           ),
         ],
