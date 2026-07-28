@@ -9,7 +9,13 @@ import '../core/router.dart';
 class NotificationService {
   NotificationService._();
 
+  // Evita reinicializar (y volver a registrar listeners) en cada rebuild.
+  static bool _initialized = false;
+
   static Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+
     final messaging = FirebaseMessaging.instance;
 
     // Pedir permiso (iOS / Android 13+)

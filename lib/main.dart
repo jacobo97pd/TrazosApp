@@ -65,12 +65,12 @@ class TrazosApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
 
-    // Inicializa notificaciones push al arrancar la app logueada
-    ref.listen(authStateProvider, (_, next) {
-      if (next.valueOrNull != null) {
-        NotificationService.initialize();
-      }
-    });
+    // Inicializa notificaciones push en cuanto haya usuario. Con `watch` (no
+    // `listen`) también cubre el arranque en frío ya logueado; initialize() es
+    // idempotente, así que los rebuilds no la relanzan.
+    if (ref.watch(authStateProvider).valueOrNull != null) {
+      NotificationService.initialize();
+    }
 
     return MaterialApp.router(
       title: 'Trazos',
