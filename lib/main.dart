@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'firebase_options.dart';
+import 'l10n/app_localizations.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'providers/auth_provider.dart';
@@ -77,6 +78,14 @@ class TrazosApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       routerConfig: router,
+      // Idioma automático según el dispositivo: español si el móvil está en
+      // español; inglés en cualquier otro caso.
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeResolutionCallback: (locale, supported) =>
+          locale?.languageCode == 'es'
+              ? const Locale('es')
+              : const Locale('en'),
       builder: (context, child) {
         // Escala de texto fija — evita que ajustes de accesibilidad rompan el layout
         return MediaQuery(

@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 
 import '../core/theme.dart';
 import '../core/router.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/strava_service.dart';
 import '../widgets/trazos_wordmark.dart';
@@ -77,23 +78,25 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   // Restablecer contraseña: envía el correo de reset al email introducido.
   Future<void> _forgotPassword() async {
+    final l = AppLocalizations.of(context);
     final email = _emailCtrl.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      _snack('Introduce tu email para restablecer la contraseña.');
+      _snack(l.enterEmailToReset);
       return;
     }
     try {
       await ref.read(authNotifierProvider.notifier).resetPassword(email);
-      _snack('Te hemos enviado un correo para restablecer la contraseña.');
+      _snack(l.resetEmailSent);
     } catch (e) {
-      _snack('No se pudo enviar el correo: $e');
+      _snack(l.resetEmailError(e.toString()));
     }
   }
 
   Future<void> _openLegal(String url) async {
+    final l = AppLocalizations.of(context);
     final ok =
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-    if (!ok) _snack('No se pudo abrir el enlace.');
+    if (!ok) _snack(l.cantOpenLink);
   }
 
   Future<void> _submit() async {
@@ -127,15 +130,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       final started = await ref.read(stravaServiceProvider).signInWithStrava();
       if (!started && !kIsWeb && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Inicio de sesión con Strava cancelado.')),
+          SnackBar(content: Text(AppLocalizations.of(context).stravaCancelled)),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Error con Strava: $e'),
+              content:
+                  Text(AppLocalizations.of(context).stravaError(e.toString())),
               backgroundColor: AppColors.accent),
         );
       }
@@ -149,7 +152,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     ref.read(authNotifierProvider).whenOrNull(
           error: (e, _) => ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content: Text('Error con Google: $e'),
+                content:
+                    Text(AppLocalizations.of(context).googleError(e.toString())),
                 backgroundColor: AppColors.accent),
           ),
         );
@@ -161,7 +165,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     ref.read(authNotifierProvider).whenOrNull(
           error: (e, _) => ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content: Text('Error con Apple: $e'),
+                content:
+                    Text(AppLocalizations.of(context).appleError(e.toString())),
                 backgroundColor: AppColors.accent),
           ),
         );
@@ -177,6 +182,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final isLoading = ref.watch(authNotifierProvider).isLoading;
+    final l = AppLocalizations.of(context);
 
     ref.listen(authStateProvider, (_, next) {
       if (next.valueOrNull != null) context.go(AppRoutes.map);
@@ -221,14 +227,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 24),
-                Text('Bienvenido a', style: AppTextStyles.displayLarge),
+                Text(l.welcomeTo, style: AppTextStyles.displayLarge),
                 const SizedBox(height: 10),
                 const TrazosWordmark(width: 230),
                 const SizedBox(height: 8),
                 Text(
                   _mode == _AuthMode.signIn
-                      ? 'Inicia sesión para seguir corriendo'
-                      : 'Crea tu cuenta y empieza a conquistar',
+                      ? l.signInSubtitle
+                      : l.signUpSubtitle,
                   style: AppTextStyles.bodyMedium
                       .copyWith(color: AppColors.textSecondary),
                 ),
@@ -238,12 +244,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 if (_mode == _AuthMode.signUp) ...[
                   TextFormField(
                     controller: _nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Tu nombre',
-                      prefixIcon: Icon(Icons.person_outline),
+                    decoration: InputDecoration(
+                      labelText: l.yourName,
+                      prefixIcon: const Icon(Icons.person_outline),
                     ),
                     validator: (v) => (v == null || v.trim().length < 2)
-                        ? 'Mínimo 2 caracteres'
+                        ? l.min2Chars
                         : null,
                   ),
                   const SizedBox(height: 16),
@@ -252,12 +258,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 TextFormField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
+                  decoration: InputDecoration(
+                    labelText: l.email,
+                    prefixIcon: const Icon(Icons.email_outlined),
                   ),
                   validator: (v) => (v == null || !v.contains('@'))
-                      ? 'Email no válido'
+                      ? l.invalidEmail
                       : null,
                 ),
                 const SizedBox(height: 16),
@@ -266,7 +272,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   controller: _passCtrl,
                   obscureText: _obscurePass,
                   decoration: InputDecoration(
-                    labelText: 'Contraseña',
+                    labelText: l.password,
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       icon: Icon(_obscurePass
@@ -277,7 +283,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     ),
                   ),
                   validator: (v) => (v == null || v.length < 6)
-                      ? 'Mínimo 6 caracteres'
+                      ? l.min6Chars
                       : null,
                 ),
 
@@ -287,12 +293,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   TextFormField(
                     controller: _confirmPassCtrl,
                     obscureText: _obscurePass,
-                    decoration: const InputDecoration(
-                      labelText: 'Confirmar contraseña',
-                      prefixIcon: Icon(Icons.lock_outline),
+                    decoration: InputDecoration(
+                      labelText: l.confirmPassword,
+                      prefixIcon: const Icon(Icons.lock_outline),
                     ),
                     validator: (v) => (v != _passCtrl.text)
-                        ? 'Las contraseñas no coinciden'
+                        ? l.passwordsDontMatch
                         : null,
                   ),
                 ],
@@ -304,7 +310,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: isLoading ? null : _forgotPassword,
-                      child: const Text('¿Olvidaste tu contraseña?'),
+                      child: Text(l.forgotPassword),
                     ),
                   ),
 
@@ -319,8 +325,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2.5, color: AppColors.onAccent))
                       : Text(_mode == _AuthMode.signIn
-                          ? 'Iniciar sesión'
-                          : 'Crear cuenta'),
+                          ? l.signIn
+                          : l.createAccount),
                 ),
                 const SizedBox(height: 16),
 
@@ -329,7 +335,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   const Expanded(child: Divider()),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('o', style: AppTextStyles.caption),
+                    child: Text(l.orDivider, style: AppTextStyles.caption),
                   ),
                   const Expanded(child: Divider()),
                 ]),
@@ -340,7 +346,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ElevatedButton.icon(
                     onPressed: isLoading ? null : _signInWithApple,
                     icon: const Icon(Icons.apple, size: 22),
-                    label: const Text('Continuar con Apple'),
+                    label: Text(l.continueWithApple),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: Colors.black,
@@ -353,7 +359,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 OutlinedButton.icon(
                   onPressed: isLoading ? null : _signInWithStrava,
                   icon: const Icon(Icons.directions_run, size: 20),
-                  label: const Text('Iniciar sesión con Strava'),
+                  label: Text(l.signInWithStrava),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFFC4C02), // naranja Strava
                     side:
@@ -366,7 +372,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 OutlinedButton.icon(
                   onPressed: isLoading ? null : _signInWithGoogle,
                   icon: const Icon(Icons.account_circle_rounded, size: 20),
-                  label: const Text('Continuar con Google'),
+                  label: Text(l.continueWithGoogle),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textPrimary,
                     side: const BorderSide(color: AppColors.border, width: 1.5),
@@ -383,8 +389,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             : _AuthMode.signIn),
                     child: Text(
                       _mode == _AuthMode.signIn
-                          ? '¿Sin cuenta? Regístrate'
-                          : '¿Ya tienes cuenta? Inicia sesión',
+                          ? l.noAccountRegister
+                          : l.haveAccountSignIn,
                     ),
                   ),
                 ),
@@ -396,15 +402,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text('Al continuar aceptas los ',
-                          style: AppTextStyles.caption),
+                      Text(l.legalPrefix, style: AppTextStyles.caption),
                       _LegalLink(
-                        label: 'Términos',
+                        label: l.termsLink,
                         onTap: () => _openLegal(_kTermsUrl),
                       ),
-                      Text(' y la ', style: AppTextStyles.caption),
+                      Text(l.legalAnd, style: AppTextStyles.caption),
                       _LegalLink(
-                        label: 'Política de privacidad',
+                        label: l.privacyLink,
                         onTap: () => _openLegal(_kPrivacyUrl),
                       ),
                     ],
