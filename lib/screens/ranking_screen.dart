@@ -7,17 +7,19 @@ import '../core/theme.dart';
 import '../models/club_model.dart';
 import '../models/user_model.dart';
 
+// ── Acento LOCAL de la pantalla de Ranking (verde lima). El resto de la app
+// sigue usando el rosa de AppColors.accent. ─────────────────────────────────
+const _lime = Color(0xFFC6F135);
+const _rankOrange = Color(0xFFFF7A2F);
+const _rankSilver = Color(0xFF8A8AA0);
+
 // Score combinado: todas las zonas valen igual; suma zonas y km recorridos.
 int _scoreFor(int zones, double km) =>
     zones * AppConstants.scorePerZone + (km * AppConstants.scorePerKm).round();
 
-// TODO: mover queries a providers dedicados
 final _soloRankingProvider = StreamProvider.autoDispose<List<UserModel>>((ref) {
   return FirebaseFirestore.instance
       .collection('users')
-      // Orden por km (campo numérico que todos tienen); el ranking final por
-      // score combinado se calcula en cliente. orderBy sobre 'capturedZones'
-      // (array) no ordena por cantidad — por eso usamos totalKm aquí.
       .orderBy('totalKm', descending: true)
       .limit(100)
       .snapshots()
@@ -39,98 +41,178 @@ final _clubRankingProvider = StreamProvider.autoDispose<List<ClubModel>>((ref) {
           .toList());
 });
 
-class RankingScreen extends ConsumerWidget {
+class RankingScreen extends StatefulWidget {
   const RankingScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          title: const Text('Ranking'),
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(60),
-            child: RankingTabs(),
-          ),
+  State<RankingScreen> createState() => _RankingScreenState();
+}
+
+class _RankingScreenState extends State<RankingScreen> {
+  int _tab = 0; // 0 = RunClubs, 1 = Solos
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
-        body: const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Color(0xFF0F1018),
-                AppColors.background,
-                AppColors.background,
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
+        children: [
+          const _RankingHeader(),
+          const SizedBox(height: 18),
+          _SegmentedToggle(
+            index: _tab,
+            onChanged: (i) => setState(() => _tab = i),
           ),
-          child: TabBarView(
-            children: [
-              _ClubRankingTab(),
-              _SoloRankingTab(),
-            ],
-          ),
-        ),
+          const SizedBox(height: 18),
+          _tab == 0 ? const _ClubRankingTab() : const _SoloRankingTab(),
+          const SizedBox(height: 28),
+        ],
       ),
     );
   }
 }
 
-class RankingTabs extends StatelessWidget {
-  const RankingTabs({super.key});
+// ── Cabecera con foto a sangre ───────────────────────────────────────────────
+class _RankingHeader extends StatelessWidget {
+  const _RankingHeader();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      child: Container(
-        height: 44,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: TabBar(
-          dividerColor: Colors.transparent,
-          indicatorSize: TabBarIndicatorSize.tab,
-          indicator: BoxDecoration(
-            color: AppColors.accent,
-            borderRadius: BorderRadius.circular(6),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.accent.withValues(alpha: 0.26),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          labelColor: AppColors.textPrimary,
-          unselectedLabelColor: AppColors.textSecondary,
-          labelStyle: AppTextStyles.labelLarge,
-          unselectedLabelStyle: AppTextStyles.labelLarge,
-          tabs: const [
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.groups_rounded, size: 18),
-                  SizedBox(width: 8),
-                  Text('RunClubs'),
-                ],
+    final topPad = MediaQuery.of(context).padding.top;
+    final height = 288.0 + topPad;
+
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Foto (si aún no está el asset, degrada a un degradado oscuro).
+          Image.asset(
+            'assets/images/ranking-hero.jpg',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            errorBuilder: (_, __, ___) => const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF1A1D14), Color(0xFF0A0A0F)],
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                ),
               ),
             ),
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.directions_run_rounded, size: 18),
-                  SizedBox(width: 8),
-                  Text('Solos'),
+          ),
+          // Oscurecido para legibilidad y fundido inferior con el fondo.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0x00000000),
+                  Color(0x33000000),
+                  AppColors.background,
                 ],
+                stops: [0.0, 0.55, 1.0],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 26,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'COMPITE. SUPERA. CONQUISTA.',
+                  style: TextStyle(
+                    color: _lime,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'RANKING',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 56,
+                    fontWeight: FontWeight.w900,
+                    height: 1.0,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: 46,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: _lime,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Toggle RUNCLUBS / SOLOS ──────────────────────────────────────────────────
+class _SegmentedToggle extends StatelessWidget {
+  const _SegmentedToggle({required this.index, required this.onChanged});
+
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      height: 54,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          _segment(0, 'RUNCLUBS', Icons.groups_rounded),
+          Container(width: 1, height: 26, color: AppColors.border),
+          _segment(1, 'SOLOS', Icons.directions_run_rounded),
+        ],
+      ),
+    );
+  }
+
+  Widget _segment(int i, String label, IconData icon) {
+    final selected = index == i;
+    final color = selected ? _lime : AppColors.textSecondary;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: () => onChanged(i),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
               ),
             ),
           ],
@@ -145,16 +227,12 @@ class _ClubRankingTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final clubsAsync = ref.watch(_clubRankingProvider);
-
-    return clubsAsync.when(
-      loading: () => const RankingLoadingState(),
-      error: (e, _) => _RankingErrorState(message: e.toString()),
-      data: (clubs) {
-        final entries = _sortEntries(clubs.map(_entryFromClub));
-        return _RankingContent(entries: entries);
-      },
-    );
+    return ref.watch(_clubRankingProvider).when(
+          loading: () => const _RankingLoading(),
+          error: (e, _) => _RankingErrorState(message: e.toString()),
+          data: (clubs) =>
+              _RankingContent(entries: _sortEntries(clubs.map(_entryFromClub))),
+        );
   }
 }
 
@@ -163,18 +241,12 @@ class _SoloRankingTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final usersAsync = ref.watch(_soloRankingProvider);
-
-    return usersAsync.when(
-      loading: () => const RankingLoadingState(),
-      error: (e, _) => _RankingErrorState(message: e.toString()),
-      data: (users) {
-        final entries = _sortEntries([
-          ...users.map(_entryFromUser),
-        ]);
-        return _RankingContent(entries: entries);
-      },
-    );
+    return ref.watch(_soloRankingProvider).when(
+          loading: () => const _RankingLoading(),
+          error: (e, _) => _RankingErrorState(message: e.toString()),
+          data: (users) =>
+              _RankingContent(entries: _sortEntries(users.map(_entryFromUser))),
+        );
   }
 }
 
@@ -187,436 +259,201 @@ class _RankingContent extends StatelessWidget {
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const RankingEmptyState();
 
-    final podiumEntries = entries.take(3).toList();
-    final restEntries = entries.skip(3).toList();
+    final top = entries.take(3).toList();
+    final rest = entries.skip(3).toList();
 
-    return CustomScrollView(
-      physics: const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
-      ),
-      slivers: [
-        SliverToBoxAdapter(
-          child: RankingPodium(entries: podiumEntries),
-        ),
-        SliverToBoxAdapter(
-          child: _RankingSectionHeader(count: restEntries.length),
-        ),
-        if (restEntries.isEmpty)
-          const SliverToBoxAdapter(child: _RankingTopOnlyState())
+    return Column(
+      children: [
+        for (var i = 0; i < top.length; i++)
+          _RankCard(rank: i + 1, entry: top[i]),
+        const SizedBox(height: 12),
+        const _SectionHeader(),
+        const SizedBox(height: 12),
+        if (rest.isEmpty)
+          const _BattleBanner()
         else
-          RankingList(entries: restEntries, startRank: 4),
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          for (var i = 0; i < rest.length; i++)
+            _RankRow(rank: 4 + i, entry: rest[i]),
       ],
     );
   }
 }
 
-class RankingPodium extends StatelessWidget {
-  const RankingPodium({super.key, required this.entries});
-
-  final List<RankingEntry> entries;
-
-  @override
-  Widget build(BuildContext context) {
-    if (entries.isEmpty) return const SizedBox.shrink();
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 370;
-        final horizontalPadding = compact ? 10.0 : 16.0;
-        final availableWidth = constraints.maxWidth - (horizontalPadding * 2);
-        final second = entries.length > 1 ? entries[1] : null;
-        final first = entries.first;
-        final third = entries.length > 2 ? entries[2] : null;
-
-        if (entries.length == 1) {
-          final width = availableWidth < 248 ? availableWidth : 248.0;
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              18,
-              horizontalPadding,
-              8,
-            ),
-            child: Center(
-              child: SizedBox(
-                width: width,
-                child: PodiumItem(
-                  rank: 1,
-                  entry: first,
-                  medalColor: _RankPalette.gold,
-                  height: compact ? 250 : 266,
-                  isChampion: true,
-                ),
-              ),
-            ),
-          );
-        }
-
-        if (entries.length == 2) {
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              18,
-              horizontalPadding,
-              8,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: PodiumItem(
-                    rank: 2,
-                    entry: second!,
-                    medalColor: _RankPalette.silver,
-                    height: compact ? 190 : 204,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: PodiumItem(
-                    rank: 1,
-                    entry: first,
-                    medalColor: _RankPalette.gold,
-                    height: compact ? 230 : 250,
-                    isChampion: true,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            18,
-            horizontalPadding,
-            8,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: second == null
-                    ? const SizedBox.shrink()
-                    : PodiumItem(
-                        rank: 2,
-                        entry: second,
-                        medalColor: _RankPalette.silver,
-                        height: compact ? 188 : 202,
-                      ),
-              ),
-              Expanded(
-                child: PodiumItem(
-                  rank: 1,
-                  entry: first,
-                  medalColor: _RankPalette.gold,
-                  height: compact ? 226 : 246,
-                  isChampion: true,
-                ),
-              ),
-              Expanded(
-                child: third == null
-                    ? const SizedBox.shrink()
-                    : PodiumItem(
-                        rank: 3,
-                        entry: third,
-                        medalColor: _RankPalette.bronze,
-                        height: compact ? 180 : 194,
-                      ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class PodiumItem extends StatelessWidget {
-  const PodiumItem({
-    super.key,
-    required this.rank,
-    required this.entry,
-    required this.medalColor,
-    required this.height,
-    this.isChampion = false,
-  });
-
-  final int rank;
-  final RankingEntry entry;
-  final Color medalColor;
-  final double height;
-  final bool isChampion;
-
-  @override
-  Widget build(BuildContext context) {
-    final avatarRadius = isChampion ? 30.0 : 24.0;
-    final baseHeight = isChampion ? 40.0 : 30.0;
-    final bodyMinHeight = height - baseHeight;
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: height),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Container(
-            constraints: BoxConstraints(minHeight: bodyMinHeight),
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: EdgeInsets.fromLTRB(8, isChampion ? 12 : 10, 8, 10),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color.lerp(AppColors.surfaceAlt, medalColor, 0.08)!,
-                  AppColors.surface,
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: medalColor.withValues(alpha: isChampion ? 0.78 : 0.48),
-                width: isChampion ? 1.4 : 1,
-              ),
-              boxShadow: isChampion
-                  ? [
-                      BoxShadow(
-                        color: _RankPalette.gold.withValues(alpha: 0.28),
-                        blurRadius: 34,
-                        spreadRadius: -2,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _RankMedal(
-                  rank: rank,
-                  color: medalColor,
-                  isChampion: isChampion,
-                ),
-                SizedBox(height: isChampion ? 10 : 8),
-                _RankingAvatar(
-                  entry: entry,
-                  radius: avatarRadius,
-                  color: medalColor,
-                  borderWidth: isChampion ? 2.2 : 1.4,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  entry.name,
-                  style: (isChampion
-                          ? AppTextStyles.titleLarge
-                          : AppTextStyles.labelLarge)
-                      .copyWith(color: AppColors.textPrimary),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                _PodiumStats(entry: entry, compact: !isChampion),
-              ],
-            ),
-          ),
-          Container(
-            height: baseHeight,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  medalColor.withValues(alpha: isChampion ? 0.44 : 0.28),
-                  medalColor.withValues(alpha: isChampion ? 0.18 : 0.12),
-                ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(8),
-              ),
-              border: Border.all(color: medalColor.withValues(alpha: 0.32)),
-            ),
-            child: Text(
-              '#$rank',
-              style: AppTextStyles.headlineMedium.copyWith(
-                color: medalColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class RankingList extends StatelessWidget {
-  const RankingList({
-    super.key,
-    required this.entries,
-    required this.startRank,
-  });
-
-  final List<RankingEntry> entries;
-  final int startRank;
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, index) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: RankingListItem(
-              rank: startRank + index,
-              entry: entries[index],
-            ),
-          ),
-          childCount: entries.length,
-        ),
-      ),
-    );
-  }
-}
-
-class RankingListItem extends StatelessWidget {
-  const RankingListItem({
-    super.key,
-    required this.rank,
-    required this.entry,
-  });
+// ── Tarjeta de podio (top 3), lista vertical como el mockup ─────────────────
+class _RankCard extends StatelessWidget {
+  const _RankCard({required this.rank, required this.entry});
 
   final int rank;
   final RankingEntry entry;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
+    final champion = rank == 1;
+    final rankColor = switch (rank) {
+      1 => _lime,
+      2 => AppColors.textPrimary,
+      _ => _rankOrange,
+    };
+    final avatarColor = switch (rank) {
+      1 => _lime,
+      2 => _rankSilver,
+      _ => _rankOrange,
+    };
+    final kmColor = champion ? _lime : AppColors.textPrimary;
+
+    final card = Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: champion ? const Color(0xFF14170D) : AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: champion ? _lime.withValues(alpha: 0.85) : AppColors.border,
+          width: champion ? 1.5 : 1,
+        ),
+        boxShadow: champion
+            ? [
+                BoxShadow(
+                  color: _lime.withValues(alpha: 0.22),
+                  blurRadius: 26,
+                  spreadRadius: -6,
+                ),
+              ]
+            : null,
       ),
       child: Row(
         children: [
           SizedBox(
-            width: 34,
+            width: 40,
             child: Text(
-              '#$rank',
-              style: AppTextStyles.titleLarge.copyWith(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w700,
-              ),
+              '$rank',
               textAlign: TextAlign.center,
+              style: TextStyle(
+                color: rankColor,
+                fontSize: 34,
+                fontWeight: FontWeight.w900,
+                height: 1,
+              ),
             ),
           ),
-          const SizedBox(width: 10),
-          _RankingAvatar(
-            entry: entry,
-            radius: 22,
-            color: entry.accentColor,
-            borderWidth: 1,
-          ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
+          champion
+              ? _ChampionAvatar(entry: entry)
+              : _CircleAvatar(entry: entry, color: avatarColor, size: 54),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        entry.name,
-                        style: AppTextStyles.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (entry.trendIcon != null) ...[
-                      const SizedBox(width: 6),
-                      _TrendIndicator(
-                        icon: entry.trendIcon!,
-                        color: entry.trendColor ?? AppColors.textSecondary,
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
                 Text(
-                  entry.subtitle,
-                  style: AppTextStyles.caption,
-                  maxLines: 1,
+                  entry.name,
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: champion ? 20 : 17,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (entry.badge != null) ...[
-                  const SizedBox(height: 6),
-                  _EntryBadge(label: entry.badge!, color: entry.accentColor),
-                ],
+                const SizedBox(height: 6),
+                _TerritoryLine(entry: entry),
               ],
             ),
           ),
           const SizedBox(width: 10),
-          _RankingStatsColumn(entry: entry),
+          _DistanceStat(km: entry.km, color: kmColor, big: champion),
+          if (!champion) ...[
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textSecondary),
+          ],
         ],
       ),
+    );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, champion ? 14 : 10),
+      child: champion
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                card,
+                Positioned(
+                  right: -1,
+                  top: 18,
+                  bottom: 18,
+                  child: Container(
+                    width: 6,
+                    decoration: BoxDecoration(
+                      color: _lime,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : card,
     );
   }
 }
 
-class RankingEmptyState extends StatelessWidget {
-  const RankingEmptyState({super.key});
+// Filas del "resto del ranking" (rank >= 4).
+class _RankRow extends StatelessWidget {
+  const _RankRow({required this.rank, required this.entry});
+
+  final int rank;
+  final RankingEntry entry;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
           children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.accent.withValues(alpha: 0.34),
+            SizedBox(
+              width: 30,
+              child: Text(
+                '$rank',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              child: const Icon(
-                Icons.emoji_events_rounded,
-                color: AppColors.accent,
-                size: 38,
+            ),
+            const SizedBox(width: 8),
+            _CircleAvatar(entry: entry, color: AppColors.border, size: 42),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    entry.name,
+                    style: AppTextStyles.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  _TerritoryLine(entry: entry),
+                ],
               ),
             ),
-            const SizedBox(height: 18),
-            Text(
-              'Todavía no hay campeones',
-              style: AppTextStyles.headlineLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Sal a correr y conquista tu primera zona.',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
+            const SizedBox(width: 8),
+            _DistanceStat(
+                km: entry.km, color: AppColors.textPrimary, big: false),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textSecondary),
           ],
         ),
       ),
@@ -624,45 +461,25 @@ class RankingEmptyState extends StatelessWidget {
   }
 }
 
-class RankingLoadingState extends StatelessWidget {
-  const RankingLoadingState({super.key});
+class _TerritoryLine extends StatelessWidget {
+  const _TerritoryLine({required this.entry});
+
+  final RankingEntry entry;
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      slivers: [
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 22, 16, 18),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(child: _PodiumSkeleton(height: 174)),
-                SizedBox(width: 8),
-                Expanded(child: _PodiumSkeleton(height: 214)),
-                SizedBox(width: 8),
-                Expanded(child: _PodiumSkeleton(height: 166)),
-              ],
-            ),
-          ),
-        ),
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: _SkeletonBox(width: 156, height: 18),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: _RankingRowSkeleton(),
-              ),
-              childCount: 5,
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.landscape_outlined,
+            size: 14, color: AppColors.textSecondary),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            '${_formatArea(entry.areaM2)} territorio',
+            style: AppTextStyles.caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -670,35 +487,104 @@ class RankingLoadingState extends StatelessWidget {
   }
 }
 
-class _RankingSectionHeader extends StatelessWidget {
-  const _RankingSectionHeader({required this.count});
+class _DistanceStat extends StatelessWidget {
+  const _DistanceStat({
+    required this.km,
+    required this.color,
+    required this.big,
+  });
 
-  final int count;
+  final double km;
+  final Color color;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'DISTANCIA TOTAL',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 9,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+          ),
+        ),
+        const SizedBox(height: 2),
+        RichText(
+          text: TextSpan(
+            children: [
+              TextSpan(
+                text: _formatKm(km),
+                style: TextStyle(
+                  color: color,
+                  fontSize: big ? 30 : 22,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                ),
+              ),
+              TextSpan(
+                text: ' km',
+                style: TextStyle(
+                  color: color.withValues(alpha: 0.9),
+                  fontSize: big ? 13 : 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader();
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+      padding: const EdgeInsets.fromLTRB(20, 6, 16, 0),
       child: Row(
         children: [
-          Expanded(
+          const Expanded(
             child: Text(
-              'Resto del ranking',
-              style: AppTextStyles.headlineMedium,
+              'RESTO DEL RANKING',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.surfaceAlt,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: AppColors.border),
             ),
-            child: Text(
-              count == 1 ? '1 rival' : '$count rivales',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textPrimary,
-              ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'VER TODOS',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                SizedBox(width: 4),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: AppColors.textSecondary),
+              ],
             ),
           ),
         ],
@@ -707,33 +593,207 @@ class _RankingSectionHeader extends StatelessWidget {
   }
 }
 
-class _RankingTopOnlyState extends StatelessWidget {
-  const _RankingTopOnlyState();
+class _BattleBanner extends StatelessWidget {
+  const _BattleBanner();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.local_fire_department_rounded,
-            color: AppColors.accent.withValues(alpha: 0.84),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'La batalla por el top 10 acaba de empezar.',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _lime.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.local_fire_department_rounded,
+                  color: _lime, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'La batalla por el top 10 acaba de empezar.',
+                style: AppTextStyles.bodyMedium
+                    .copyWith(color: AppColors.textPrimary),
               ),
             ),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Avatares ─────────────────────────────────────────────────────────────────
+class _ChampionAvatar extends StatelessWidget {
+  const _ChampionAvatar({required this.entry});
+
+  final RankingEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 62.0;
+    final image = _avatarImage(entry.imageUrl);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: const _HexBorderPainter(color: _lime, strokeWidth: 2.4),
+        child: ClipPath(
+          clipper: _HexClipper(),
+          child: Container(
+            color: AppColors.surfaceAlt,
+            alignment: Alignment.center,
+            child: image != null
+                ? Image(
+                    image: image,
+                    width: size,
+                    height: size,
+                    fit: BoxFit.cover,
+                  )
+                : const Icon(Icons.directions_run_rounded,
+                    color: Colors.white, size: 28),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleAvatar extends StatelessWidget {
+  const _CircleAvatar({
+    required this.entry,
+    required this.color,
+    required this.size,
+  });
+
+  final RankingEntry entry;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _avatarImage(entry.imageUrl);
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 2),
+      ),
+      child: CircleAvatar(
+        backgroundColor: AppColors.surfaceAlt,
+        backgroundImage: image,
+        child: image == null
+            ? Text(
+                entry.initials,
+                style: TextStyle(
+                  color: color == AppColors.border
+                      ? AppColors.textSecondary
+                      : color,
+                  fontWeight: FontWeight.w700,
+                  fontSize: size * 0.3,
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+// Hexágono de lados planos arriba/abajo (puntas a izquierda y derecha).
+class _HexClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) {
+    final w = s.width, h = s.height;
+    return Path()
+      ..moveTo(w * 0.25, 0)
+      ..lineTo(w * 0.75, 0)
+      ..lineTo(w, h * 0.5)
+      ..lineTo(w * 0.75, h)
+      ..lineTo(w * 0.25, h)
+      ..lineTo(0, h * 0.5)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _HexBorderPainter extends CustomPainter {
+  const _HexBorderPainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final path = Path()
+      ..moveTo(w * 0.25, 0)
+      ..lineTo(w * 0.75, 0)
+      ..lineTo(w, h * 0.5)
+      ..lineTo(w * 0.75, h)
+      ..lineTo(w * 0.25, h)
+      ..lineTo(0, h * 0.5)
+      ..close();
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _HexBorderPainter old) =>
+      old.color != color || old.strokeWidth != strokeWidth;
+}
+
+// ── Estados ──────────────────────────────────────────────────────────────────
+class RankingEmptyState extends StatelessWidget {
+  const RankingEmptyState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 40, 28, 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: _lime.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+              border: Border.all(color: _lime.withValues(alpha: 0.34)),
+            ),
+            child:
+                const Icon(Icons.emoji_events_rounded, color: _lime, size: 38),
+          ),
+          const SizedBox(height: 18),
+          Text('Todavía no hay campeones',
+              style: AppTextStyles.headlineLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(
+            'Sal a correr y conquista tu primera zona.',
+            style: AppTextStyles.bodyMedium
+                .copyWith(color: AppColors.textSecondary),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -748,371 +808,81 @@ class _RankingErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: AppColors.gold,
-              size: 36,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No se pudo cargar el ranking',
-              style: AppTextStyles.headlineMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              style: AppTextStyles.caption,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 40, 24, 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.warning_amber_rounded,
+              color: AppColors.gold, size: 36),
+          const SizedBox(height: 12),
+          Text('No se pudo cargar el ranking',
+              style: AppTextStyles.headlineMedium, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: AppTextStyles.caption,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _PodiumStats extends StatelessWidget {
-  const _PodiumStats({required this.entry, required this.compact});
-
-  final RankingEntry entry;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: compact ? 8 : 10,
-      runSpacing: 6,
-      children: [
-        _MiniStat(
-          icon: Icons.landscape_rounded,
-          value: _formatArea(entry.areaM2),
-          label: 'territorio',
-          color: AppColors.gold,
-          compact: compact,
-        ),
-        _MiniStat(
-          icon: Icons.directions_run_rounded,
-          value: _formatKm(entry.km),
-          label: 'km',
-          color: AppColors.green,
-          compact: compact,
-        ),
-      ],
-    );
-  }
-}
-
-class _RankingStatsColumn extends StatelessWidget {
-  const _RankingStatsColumn({required this.entry});
-
-  final RankingEntry entry;
+class _RankingLoading extends StatelessWidget {
+  const _RankingLoading();
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        _InlineStat(
-          icon: Icons.landscape_rounded,
-          label: _formatArea(entry.areaM2),
-          suffix: '',
-          color: AppColors.gold,
-        ),
-        const SizedBox(height: 6),
-        _InlineStat(
-          icon: Icons.directions_run_rounded,
-          label: _formatKm(entry.km),
-          suffix: 'km',
-          color: AppColors.green,
-        ),
+        for (var i = 0; i < 4; i++)
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, i == 0 ? 14 : 8),
+            child: _RowSkeleton(champion: i == 0),
+          ),
       ],
     );
   }
 }
 
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.color,
-    required this.compact,
-  });
+class _RowSkeleton extends StatelessWidget {
+  const _RowSkeleton({required this.champion});
 
-  final IconData icon;
-  final String value;
-  final String label;
-  final Color color;
-  final bool compact;
+  final bool champion;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 8,
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.all(14),
+      height: champion ? 94 : 70,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.11),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: compact ? 12 : 13),
-          const SizedBox(width: 4),
-          Text(
-            value,
-            style:
-                AppTextStyles.labelLarge.copyWith(color: AppColors.textPrimary),
-          ),
-          const SizedBox(width: 3),
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InlineStat extends StatelessWidget {
-  const _InlineStat({
-    required this.icon,
-    required this.label,
-    required this.suffix,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String suffix;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color, size: 15),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: AppTextStyles.labelLarge.copyWith(color: color),
-        ),
-        const SizedBox(width: 3),
-        Text(suffix, style: AppTextStyles.caption),
-      ],
-    );
-  }
-}
-
-class _RankingAvatar extends StatelessWidget {
-  const _RankingAvatar({
-    required this.entry,
-    required this.radius,
-    required this.color,
-    required this.borderWidth,
-  });
-
-  final RankingEntry entry;
-  final double radius;
-  final Color color;
-  final double borderWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    final image = _avatarImage(entry.imageUrl);
-
-    return Container(
-      padding: EdgeInsets.all(borderWidth),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [
-            color,
-            color.withValues(alpha: 0.26),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundColor: AppColors.surfaceAlt,
-        backgroundImage: image,
-        child: image == null
-            ? Text(
-                entry.initials,
-                style: AppTextStyles.labelLarge.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                ),
-              )
-            : null,
-      ),
-    );
-  }
-}
-
-class _RankMedal extends StatelessWidget {
-  const _RankMedal({
-    required this.rank,
-    required this.color,
-    required this.isChampion,
-  });
-
-  final int rank;
-  final Color color;
-  final bool isChampion;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: isChampion ? 0.22 : 0.16),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.42)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isChampion ? Icons.emoji_events_rounded : Icons.stars_rounded,
-            color: color,
-            size: 14,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '#$rank',
-            style: AppTextStyles.labelLarge.copyWith(color: color),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TrendIndicator extends StatelessWidget {
-  const _TrendIndicator({required this.icon, required this.color});
-
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-      ),
-      child: Icon(icon, color: color, size: 14),
-    );
-  }
-}
-
-class _EntryBadge extends StatelessWidget {
-  const _EntryBadge({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: 0.24)),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.caption.copyWith(color: color),
-        ),
-      ),
-    );
-  }
-}
-
-class _RankingRowSkeleton extends StatelessWidget {
-  const _RankingRowSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.82),
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(champion ? 18 : 14),
         border: Border.all(color: AppColors.border),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          _SkeletonBox(width: 34, height: 20),
-          SizedBox(width: 12),
-          _SkeletonCircle(size: 46),
-          SizedBox(width: 12),
-          Expanded(
+          const _SkeletonBox(width: 24, height: 30),
+          const SizedBox(width: 12),
+          _SkeletonCircle(size: champion ? 58 : 42),
+          const SizedBox(width: 14),
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _SkeletonBox(width: double.infinity, height: 14),
+                _SkeletonBox(width: 140, height: 14),
                 SizedBox(height: 8),
-                _SkeletonBox(width: 118, height: 10),
+                _SkeletonBox(width: 90, height: 10),
               ],
             ),
           ),
-          SizedBox(width: 12),
-          _SkeletonBox(width: 62, height: 34),
-        ],
-      ),
-    );
-  }
-}
-
-class _PodiumSkeleton extends StatelessWidget {
-  const _PodiumSkeleton({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _SkeletonCircle(size: 52),
-          SizedBox(height: 12),
-          _SkeletonBox(width: 72, height: 12),
-          SizedBox(height: 8),
-          _SkeletonBox(width: 56, height: 10),
+          const SizedBox(width: 12),
+          const _SkeletonBox(width: 56, height: 26),
         ],
       ),
     );
@@ -1131,7 +901,7 @@ class _SkeletonBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.surfaceAlt.withValues(alpha: 0.78),
+        color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(6),
       ),
     );
@@ -1148,14 +918,15 @@ class _SkeletonCircle extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt.withValues(alpha: 0.78),
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceAlt,
         shape: BoxShape.circle,
       ),
     );
   }
 }
 
+// ── Modelo y helpers de datos (sin cambios de lógica) ───────────────────────
 class RankingEntry {
   const RankingEntry({
     required this.id,
@@ -1168,9 +939,6 @@ class RankingEntry {
     required this.accentColor,
     this.areaM2 = 0,
     this.imageUrl,
-    this.badge,
-    this.trendIcon,
-    this.trendColor,
   });
 
   final String id;
@@ -1183,15 +951,6 @@ class RankingEntry {
   final String initials;
   final Color accentColor;
   final String? imageUrl;
-  final String? badge;
-  final IconData? trendIcon;
-  final Color? trendColor;
-}
-
-abstract final class _RankPalette {
-  static const gold = AppColors.gold;
-  static const silver = Color(0xFFC8D0DA);
-  static const bronze = Color(0xFFCD7F32);
 }
 
 RankingEntry _entryFromClub(ClubModel club) {
@@ -1224,7 +983,7 @@ RankingEntry _entryFromUser(UserModel user) {
     zones: user.capturedZones.length,
     km: user.totalKm,
     areaM2: user.totalAreaM2,
-    score: user.totalAreaM2.round(), // ranking por área de territorio
+    score: user.totalAreaM2.round(),
     initials: _initials(name),
     accentColor: AppColors.accent,
     imageUrl: user.photoUrl,
@@ -1234,7 +993,7 @@ RankingEntry _entryFromUser(UserModel user) {
 List<RankingEntry> _sortEntries(Iterable<RankingEntry> entries) {
   final sorted = entries.toList();
   sorted.sort((a, b) {
-    final score = b.score.compareTo(a.score); // ranking por score combinado
+    final score = b.score.compareTo(a.score);
     if (score != 0) return score;
     final zones = b.zones.compareTo(a.zones);
     if (zones != 0) return zones;
@@ -1255,7 +1014,6 @@ String _initials(String value) {
     final word = words.first;
     return word.substring(0, word.length >= 2 ? 2 : 1).toUpperCase();
   }
-
   return '${words.first.substring(0, 1)}${words.last.substring(0, 1)}'
       .toUpperCase();
 }
@@ -1266,7 +1024,6 @@ String _formatKm(double km) {
   return km.toStringAsFixed(1);
 }
 
-// Área en km² si es grande, o m² si es pequeña.
 String _formatArea(double m2) {
   if (m2 >= 100000) return '${(m2 / 1000000).toStringAsFixed(1)} km²';
   if (m2 >= 10000) return '${(m2 / 1000000).toStringAsFixed(2)} km²';
