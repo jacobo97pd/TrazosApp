@@ -131,8 +131,8 @@ class _SegmentedToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(5),
-      height: 54,
+      padding: const EdgeInsets.all(6),
+      height: 66,
       clipBehavior: Clip.antiAlias, // recorta la pastilla activa a la forma
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -164,7 +164,7 @@ class _SegmentedToggle extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
-                  size: 18,
+                  size: 20,
                   color: selected ? AppColors.onAccent : AppColors.textSecondary),
               const SizedBox(width: 8),
               Text(
@@ -172,7 +172,7 @@ class _SegmentedToggle extends StatelessWidget {
                 style: TextStyle(
                   color: selected ? AppColors.onAccent : AppColors.textSecondary,
                   fontWeight: FontWeight.w700,
-                  fontSize: 15,
+                  fontSize: 16,
                 ),
               ),
             ],

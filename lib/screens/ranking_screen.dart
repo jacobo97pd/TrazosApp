@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -602,7 +603,12 @@ class _ChampionAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const size = 62.0;
-    final image = _avatarImage(entry.imageUrl);
+    final url = entry.imageUrl?.trim();
+    final hasUrl = url != null && url.isNotEmpty;
+    Widget fallback() => const Center(
+          child: Icon(Icons.directions_run_rounded,
+              color: Colors.white, size: 28),
+        );
     return SizedBox(
       width: size,
       height: size,
@@ -613,15 +619,16 @@ class _ChampionAvatar extends StatelessWidget {
           child: Container(
             color: AppColors.surfaceAlt,
             alignment: Alignment.center,
-            child: image != null
-                ? Image(
-                    image: image,
+            child: hasUrl
+                ? CachedNetworkImage(
+                    imageUrl: url,
                     width: size,
                     height: size,
                     fit: BoxFit.cover,
+                    placeholder: (_, __) => fallback(),
+                    errorWidget: (_, __, ___) => fallback(),
                   )
-                : const Icon(Icons.directions_run_rounded,
-                    color: Colors.white, size: 28),
+                : fallback(),
           ),
         ),
       ),
@@ -642,7 +649,8 @@ class _CircleAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = _avatarImage(entry.imageUrl);
+    final url = entry.imageUrl?.trim();
+    final hasUrl = url != null && url.isNotEmpty;
     return Container(
       width: size,
       height: size,
@@ -653,19 +661,20 @@ class _CircleAvatar extends StatelessWidget {
       ),
       child: CircleAvatar(
         backgroundColor: AppColors.surfaceAlt,
-        backgroundImage: image,
-        child: image == null
-            ? Text(
-                entry.initials,
-                style: TextStyle(
-                  color: color == AppColors.border
-                      ? AppColors.textSecondary
-                      : color,
-                  fontWeight: FontWeight.w700,
-                  fontSize: size * 0.3,
-                ),
-              )
-            : null,
+        // foregroundImage con onError: si falla la carga, muestra el child.
+        foregroundImage:
+            hasUrl ? CachedNetworkImageProvider(url) : null,
+        onForegroundImageError: hasUrl ? (_, __) {} : null,
+        child: Text(
+          entry.initials,
+          style: TextStyle(
+            color: color == AppColors.border
+                ? AppColors.textSecondary
+                : color,
+            fontWeight: FontWeight.w700,
+            fontSize: size * 0.3,
+          ),
+        ),
       ),
     );
   }
@@ -985,10 +994,4 @@ String _formatArea(double m2) {
   if (m2 >= 100000) return '${(m2 / 1000000).toStringAsFixed(1)} km²';
   if (m2 >= 10000) return '${(m2 / 1000000).toStringAsFixed(2)} km²';
   return '${m2.round()} m²';
-}
-
-ImageProvider<Object>? _avatarImage(String? url) {
-  final normalized = url?.trim();
-  if (normalized == null || normalized.isEmpty) return null;
-  return NetworkImage(normalized);
 }
