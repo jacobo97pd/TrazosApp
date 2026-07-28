@@ -1,15 +1,22 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../core/theme.dart';
 import '../models/event_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 
-/// Tarjeta de evento (club y tablón). Permite apuntarse/salir, muestra portada
-/// opcional, fecha, lugar, notas y los asistentes.
+const _dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+// Fecha en español sin depender de datos de locale de intl.
+String _fechaEs(DateTime d) {
+  final dia = _dias[(d.weekday - 1).clamp(0, 6)];
+  String dd(int n) => n.toString().padLeft(2, '0');
+  return '$dia ${dd(d.day)}/${dd(d.month)} · ${dd(d.hour)}:${dd(d.minute)}';
+}
+
+/// Tarjeta de evento (club y tablón), con portada opcional a la derecha.
 class EventCard extends ConsumerStatefulWidget {
   const EventCard({
     super.key,
@@ -79,6 +86,7 @@ class _EventCardState extends ConsumerState<EventCard> {
     final attending = uid != null && e.isAttending(uid);
     final canManage = uid != null && uid == e.createdBy;
     final active = widget.featured && !e.isPast;
+    final hasImage = e.imageUrl != null && e.imageUrl!.isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -105,60 +113,121 @@ class _EventCardState extends ConsumerState<EventCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Badges superiores.
-          Row(
-            children: [
-              if (widget.featured) ...[
-                const _Badge(
-                  icon: Icons.star_rounded,
-                  label: 'DESTACADO',
-                  color: AppColors.accent,
-                ),
-                const Spacer(),
-              ],
-              if (!widget.featured) const Spacer(),
-              if (e.isPublic)
-                const _Badge(
-                  icon: Icons.public_rounded,
-                  label: 'Público',
-                  color: AppColors.green,
-                ),
-              if (canManage)
-                GestureDetector(
-                  onTap: _delete,
-                  child: const Padding(
-                    padding: EdgeInsets.only(left: 8),
-                    child: Icon(Icons.delete_outline_rounded,
-                        size: 20, color: AppColors.textSecondary),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Info + portada (si hay).
           IntrinsicHeight(
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: _EventInfo(event: e, showClub: widget.showClubName)),
-                if (e.imageUrl != null && e.imageUrl!.isNotEmpty) ...[
-                  const SizedBox(width: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: CachedNetworkImage(
-                      imageUrl: e.imageUrl!,
-                      width: 116,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        width: 116,
-                        color: AppColors.surfaceAlt,
+                // Columna de información (izquierda).
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          if (widget.featured)
+                            const _Badge(
+                              icon: Icons.star_rounded,
+                              label: 'DESTACADO',
+                              color: AppColors.accent,
+                            ),
+                          const Spacer(),
+                          // Sin imagen, "Público" va aquí arriba.
+                          if (!hasImage && e.isPublic)
+                            const _Badge(
+                              icon: Icons.public_rounded,
+                              label: 'Público',
+                              color: AppColors.green,
+                            ),
+                          if (canManage)
+                            GestureDetector(
+                              onTap: _delete,
+                              child: const Padding(
+                                padding: EdgeInsets.only(left: 8),
+                                child: Icon(Icons.delete_outline_rounded,
+                                    size: 20, color: AppColors.textSecondary),
+                              ),
+                            ),
+                        ],
                       ),
-                      errorWidget: (_, __, ___) => Container(
-                        width: 116,
-                        color: AppColors.surfaceAlt,
-                        child: const Icon(Icons.broken_image_outlined,
-                            color: AppColors.textDisabled),
+                      const SizedBox(height: 10),
+                      Text(
+                        e.title,
+                        style: AppTextStyles.titleLarge.copyWith(
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (widget.showClubName && e.clubName.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.shield_outlined,
+                                size: 14, color: AppColors.cyan),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                e.clubName.toUpperCase(),
+                                style: AppTextStyles.caption
+                                    .copyWith(color: AppColors.cyan),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      _IconLine(
+                          icon: Icons.calendar_today_rounded,
+                          text: _fechaEs(e.dateTime)),
+                      const SizedBox(height: 6),
+                      _IconLine(icon: Icons.place_rounded, text: e.location),
+                      if (e.notes.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _IconLine(
+                            icon: Icons.notes_rounded,
+                            text: e.notes,
+                            maxLines: 3),
+                      ],
+                    ],
+                  ),
+                ),
+
+                // Portada (derecha), a toda la altura de la tarjeta.
+                if (hasImage) ...[
+                  const SizedBox(width: 14),
+                  SizedBox(
+                    width: 138,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CachedNetworkImage(
+                            imageUrl: e.imageUrl!,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) =>
+                                const ColoredBox(color: AppColors.surfaceAlt),
+                            errorWidget: (_, __, ___) => const ColoredBox(
+                              color: AppColors.surfaceAlt,
+                              child: Icon(Icons.broken_image_outlined,
+                                  color: AppColors.textDisabled),
+                            ),
+                          ),
+                          if (e.isPublic)
+                            const Positioned(
+                              top: 8,
+                              right: 8,
+                              child: _Badge(
+                                icon: Icons.public_rounded,
+                                label: 'Público',
+                                color: AppColors.green,
+                                solid: true,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -203,53 +272,6 @@ class _EventCardState extends ConsumerState<EventCard> {
   }
 }
 
-class _EventInfo extends StatelessWidget {
-  const _EventInfo({required this.event, required this.showClub});
-
-  final EventModel event;
-  final bool showClub;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = event;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(e.title, style: AppTextStyles.titleLarge, maxLines: 2,
-            overflow: TextOverflow.ellipsis),
-        if (showClub && e.clubName.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(Icons.shield_outlined, size: 14, color: AppColors.cyan),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  e.clubName.toUpperCase(),
-                  style: AppTextStyles.caption.copyWith(color: AppColors.cyan),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 12),
-        _IconLine(
-          icon: Icons.calendar_today_rounded,
-          text: DateFormat('EEE dd/MM · HH:mm').format(e.dateTime),
-        ),
-        const SizedBox(height: 6),
-        _IconLine(icon: Icons.place_rounded, text: e.location),
-        if (e.notes.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          _IconLine(icon: Icons.notes_rounded, text: e.notes, maxLines: 3),
-        ],
-      ],
-    );
-  }
-}
-
 class _AttendeesBar extends StatelessWidget {
   const _AttendeesBar({required this.event});
 
@@ -269,14 +291,17 @@ class _AttendeesBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.group_rounded, size: 16, color: AppColors.textSecondary),
+          const Icon(Icons.group_rounded,
+              size: 16, color: AppColors.textSecondary),
           const SizedBox(width: 6),
           Text(
             '${event.attendeeCount} apuntado${event.attendeeCount == 1 ? '' : 's'}',
             style: AppTextStyles.labelMedium,
           ),
           const Spacer(),
-          if (names.length == 1)
+          if (names.length == 1) ...[
+            _InitialAvatar(name: names.first),
+            const SizedBox(width: 8),
             Flexible(
               child: Text(
                 names.first,
@@ -285,15 +310,15 @@ class _AttendeesBar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
               ),
-            )
-          else ...[
+            ),
+          ] else if (names.isNotEmpty) ...[
             for (var i = 0; i < shown.length; i++)
               Align(
                 widthFactor: 0.72,
                 child: _InitialAvatar(name: shown[i]),
               ),
             if (extra > 0) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Text('+$extra', style: AppTextStyles.caption),
             ],
           ],
@@ -312,36 +337,46 @@ class _InitialAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     return Container(
-      width: 28,
-      height: 28,
+      width: 30,
+      height: 30,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        gradient: AppColors.gradientAccent,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border, width: 2),
+        border: Border.all(color: AppColors.surface, width: 2),
       ),
       alignment: Alignment.center,
       child: Text(
         initial,
-        style: AppTextStyles.caption.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.caption.copyWith(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.icon, required this.label, required this.color});
+  const _Badge({
+    required this.icon,
+    required this.label,
+    required this.color,
+    this.solid = false,
+  });
 
   final IconData icon;
   final String label;
   final Color color;
+  final bool solid;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
+        color: solid ? const Color(0xE6122A1C) : color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(999),
+        border: solid ? Border.all(color: color.withValues(alpha: 0.6)) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

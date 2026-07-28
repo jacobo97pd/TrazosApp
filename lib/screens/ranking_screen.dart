@@ -106,59 +106,16 @@ class _RankingHeader extends StatelessWidget {
               ),
             ),
           ),
-          // Oscurecido para legibilidad y fundido inferior con el fondo.
+          // Solo un fundido inferior con el fondo (el rótulo "RANKING" y el
+          // lema ya vienen incrustados en la propia imagen).
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  Color(0x00000000),
-                  Color(0x33000000),
-                  AppColors.background,
-                ],
-                stops: [0.0, 0.55, 1.0],
+                colors: [Color(0x00000000), AppColors.background],
+                stops: [0.6, 1.0],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 26,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'COMPITE. SUPERA. CONQUISTA.',
-                  style: TextStyle(
-                    color: _lime,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'RANKING',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 56,
-                    fontWeight: FontWeight.w900,
-                    height: 1.0,
-                    letterSpacing: 1,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  width: 46,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: _lime,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ],
             ),
           ),
         ],
