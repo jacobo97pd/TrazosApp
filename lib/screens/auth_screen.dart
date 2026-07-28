@@ -40,6 +40,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   void initState() {
     super.initState();
+    // En web el reproducimos como platform-view HTML que no escala bien a
+    // pantalla completa; ahí dejamos el fondo oscuro. En iOS/Android el vídeo
+    // llena toda la pantalla correctamente.
+    if (kIsWeb) return;
     final controller =
         VideoPlayerController.asset('assets/login/video-login-fondo.mp4');
     _videoCtrl = controller;
