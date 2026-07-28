@@ -250,11 +250,53 @@ class AppLocalizationsEs extends AppLocalizations {
   String get runnersTitle => 'Corredores';
 
   @override
+  String get runnersSearchTitle => 'Encuentra a tu gente';
+
+  @override
+  String get runnersSearchSubtitle =>
+      'Sigue a tus amigos y comparte cada conquista.';
+
+  @override
+  String get runnersSearchHint => 'Buscar por nombre';
+
+  @override
+  String get runnersSearchClearTooltip => 'Borrar búsqueda';
+
+  @override
+  String get runnersSearchMinChars =>
+      'Escribe al menos 2 caracteres para buscar.';
+
+  @override
+  String get runnersSearchLoadError => 'No se pudieron cargar los perfiles.';
+
+  @override
+  String get runnersSearchEmpty => 'No hay corredores con ese nombre.';
+
+  @override
+  String get runnersSearchPrivacyHint =>
+      'Solo aparecen quienes han elegido mostrarse en las búsquedas.';
+
+  @override
+  String runnersSearchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count perfiles',
+      one: '1 perfil',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get runnersFollowUpdateError =>
+      'No se pudo actualizar el seguimiento.';
+
+  @override
   String get runnersDiscoverableTitle => 'Que otros me encuentren';
 
   @override
   String get runnersDiscoverableSubtitle =>
-      'Aparece en el directorio para usuarios de Trazos con Strava.';
+      'Aparece en búsquedas de perfiles y sugerencias de Strava.';
 
   @override
   String get runnersRequests => 'Solicitudes';
@@ -588,6 +630,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get profileRunnersTooltip => 'Corredores';
 
   @override
+  String get profileCommunityTitle => 'Tu gente runner';
+
+  @override
+  String get profileCommunitySubtitle =>
+      'Encuentra amigos y sigue su próxima conquista.';
+
+  @override
+  String get profileFindPeopleAction => 'Buscar personas';
+
+  @override
+  String get profileProgressTitle => 'Tu progreso';
+
+  @override
+  String get profileStatsTitle => 'Esta temporada';
+
+  @override
+  String get profileSpaceTitle => 'Tu espacio';
+
+  @override
+  String get profileServicesTitle => 'Servicios conectados';
+
+  @override
   String get profileSignOutAction => 'Cerrar sesión';
 
   @override
@@ -640,6 +704,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get profilePhotoUpdatedMessage => 'Foto de perfil actualizada.';
+
+  @override
+  String get profileChangePhotoAction => 'Cambiar foto de perfil';
 
   @override
   String profilePhotoUploadError(String error) {

@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
+import 'follow_providers.dart';
 import 'runner_connection.dart';
 import 'runner_connection_repository.dart';
 import 'runner_connection_service.dart';
+import 'runner_directory_search.dart';
 import 'social_privacy.dart';
 import 'strava_identity_matcher.dart';
 
@@ -88,6 +90,56 @@ final suggestionsProvider =
   return [for (final m in matched) UserModel.fromFirestore(byId[m.uid]!)];
 });
 
+/// Directorio de perfiles que han aceptado ser encontrados.
+///
+/// Se carga una vez por estancia en la pantalla social y el filtrado de cada
+/// consulta se hace localmente para no disparar una lectura por pulsación.
+final discoverableRunnersProvider =
+    FutureProvider.autoDispose<List<UserModel>>((ref) async {
+  final uid = ref.watch(authStateProvider).valueOrNull?.uid;
+  if (uid == null) return const [];
+
+  final snap = await FirebaseFirestore.instance
+      .collection('users')
+      .where('social.discoverable', isEqualTo: true)
+      .limit(100)
+      .get();
+
+  return [
+    for (final doc in snap.docs)
+      if (doc.id != uid) UserModel.fromFirestore(doc),
+  ];
+});
+
+/// Resultados del buscador de perfiles, sin el usuario actual ni bloqueos.
+final runnerSearchProvider = Provider.autoDispose
+    .family<AsyncValue<List<UserModel>>, String>((ref, query) {
+  final uid = ref.watch(authStateProvider).valueOrNull?.uid;
+  if (uid == null || RunnerDirectorySearch.normalize(query).length < 2) {
+    return const AsyncData([]);
+  }
+
+  return ref.watch(myConnectionsProvider).when(
+        loading: () => const AsyncLoading(),
+        error: AsyncError.new,
+        data: (connections) {
+          final blocked = {
+            for (final connection in connections)
+              if (connection.status == ConnectionStatus.blocked)
+                connection.other(uid),
+          };
+          return ref.watch(discoverableRunnersProvider).whenData(
+                (runners) => RunnerDirectorySearch.filter(
+                  runners: runners,
+                  query: query,
+                  currentUserId: uid,
+                  excludedUserIds: blocked,
+                ),
+              );
+        },
+      );
+});
+
 final connectionControllerProvider =
     Provider((ref) => ConnectionController(ref));
 
@@ -125,8 +177,26 @@ class ConnectionController {
   Future<void> remove(String other) =>
       _apply(other, (cur, me) => _svc.remove(current: cur!, actor: me));
 
-  Future<void> block(String other) =>
-      _apply(other, (cur, me) => _svc.block(current: cur!, actor: me));
+  Future<void> block(String other) async {
+    final me = ref.read(authStateProvider).valueOrNull?.uid;
+    if (me == null || me == other) return;
+
+    await _apply(
+      other,
+      (cur, actor) => _svc.block(current: cur!, actor: actor),
+    );
+
+    final firestore = FirebaseFirestore.instance;
+    final batch = firestore.batch()
+      ..delete(firestore.collection('follows').doc('${me}_$other'))
+      ..delete(firestore.collection('follows').doc('${other}_$me'));
+    await batch.commit();
+
+    ref.invalidate(followerCountProvider(me));
+    ref.invalidate(followerCountProvider(other));
+    ref.invalidate(followingCountProvider(me));
+    ref.invalidate(followingCountProvider(other));
+  }
 
   Future<void> _apply(String other,
       ConnectionOutcome Function(RunnerConnection?, String me) op) async {

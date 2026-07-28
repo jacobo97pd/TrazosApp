@@ -506,6 +506,66 @@ abstract class AppLocalizations {
   /// **'Runners'**
   String get runnersTitle;
 
+  /// No description provided for @runnersSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your people'**
+  String get runnersSearchTitle;
+
+  /// No description provided for @runnersSearchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow friends and share every conquest.'**
+  String get runnersSearchSubtitle;
+
+  /// No description provided for @runnersSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get runnersSearchHint;
+
+  /// No description provided for @runnersSearchClearTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get runnersSearchClearTooltip;
+
+  /// No description provided for @runnersSearchMinChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 2 characters to search.'**
+  String get runnersSearchMinChars;
+
+  /// No description provided for @runnersSearchLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles couldn\'t be loaded.'**
+  String get runnersSearchLoadError;
+
+  /// No description provided for @runnersSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No runners match that name.'**
+  String get runnersSearchEmpty;
+
+  /// No description provided for @runnersSearchPrivacyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people who have chosen to appear in search are shown.'**
+  String get runnersSearchPrivacyHint;
+
+  /// No description provided for @runnersSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 profile} other{{count} profiles}}'**
+  String runnersSearchResults(int count);
+
+  /// No description provided for @runnersFollowUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the follow.'**
+  String get runnersFollowUpdateError;
+
   /// No description provided for @runnersDiscoverableTitle.
   ///
   /// In en, this message translates to:
@@ -515,7 +575,7 @@ abstract class AppLocalizations {
   /// No description provided for @runnersDiscoverableSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Appear in the directory for Trazos users with Strava.'**
+  /// **'Appear in profile searches and Strava suggestions.'**
   String get runnersDiscoverableSubtitle;
 
   /// No description provided for @runnersRequests.
@@ -1094,6 +1154,48 @@ abstract class AppLocalizations {
   /// **'Runners'**
   String get profileRunnersTooltip;
 
+  /// No description provided for @profileCommunityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your running crew'**
+  String get profileCommunityTitle;
+
+  /// No description provided for @profileCommunitySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find friends and follow their next conquest.'**
+  String get profileCommunitySubtitle;
+
+  /// No description provided for @profileFindPeopleAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Find people'**
+  String get profileFindPeopleAction;
+
+  /// No description provided for @profileProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress'**
+  String get profileProgressTitle;
+
+  /// No description provided for @profileStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This season'**
+  String get profileStatsTitle;
+
+  /// No description provided for @profileSpaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your space'**
+  String get profileSpaceTitle;
+
+  /// No description provided for @profileServicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected services'**
+  String get profileServicesTitle;
+
   /// No description provided for @profileSignOutAction.
   ///
   /// In en, this message translates to:
@@ -1177,6 +1279,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile photo updated.'**
   String get profilePhotoUpdatedMessage;
+
+  /// No description provided for @profileChangePhotoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile photo'**
+  String get profileChangePhotoAction;
 
   /// No description provided for @profilePhotoUploadError.
   ///

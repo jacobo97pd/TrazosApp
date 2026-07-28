@@ -86,7 +86,9 @@ class _RankingHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final topPad = MediaQuery.of(context).padding.top;
+    final mediaQuery = MediaQuery.of(context);
+    final topPad = mediaQuery.padding.top;
+    final compactPortrait = mediaQuery.size.width < 600;
     final height = 288.0 + topPad;
 
     return SizedBox(
@@ -95,11 +97,13 @@ class _RankingHeader extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
+          const ColoredBox(color: AppColors.background),
           // Foto (si aún no está el asset, degrada a un degradado oscuro).
           Image.asset(
             'assets/images/ranking-fondo-localized.png',
-            fit: BoxFit.cover,
+            fit: compactPortrait ? BoxFit.fitWidth : BoxFit.cover,
             alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.high,
             errorBuilder: (_, __, ___) => const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -114,13 +118,18 @@ class _RankingHeader extends StatelessWidget {
             left: 20,
             right: 20,
             top: topPad + 20,
-            child: Text(
-              l.rankingHeroTagline,
-              style: const TextStyle(
-                color: _lime,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l.rankingHeroTagline,
+                maxLines: 1,
+                style: const TextStyle(
+                  color: _lime,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2,
+                ),
               ),
             ),
           ),

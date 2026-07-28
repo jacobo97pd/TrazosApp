@@ -248,11 +248,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get runnersTitle => 'Runners';
 
   @override
+  String get runnersSearchTitle => 'Find your people';
+
+  @override
+  String get runnersSearchSubtitle =>
+      'Follow friends and share every conquest.';
+
+  @override
+  String get runnersSearchHint => 'Search by name';
+
+  @override
+  String get runnersSearchClearTooltip => 'Clear search';
+
+  @override
+  String get runnersSearchMinChars => 'Type at least 2 characters to search.';
+
+  @override
+  String get runnersSearchLoadError => 'Profiles couldn\'t be loaded.';
+
+  @override
+  String get runnersSearchEmpty => 'No runners match that name.';
+
+  @override
+  String get runnersSearchPrivacyHint =>
+      'Only people who have chosen to appear in search are shown.';
+
+  @override
+  String runnersSearchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count profiles',
+      one: '1 profile',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get runnersFollowUpdateError => 'Couldn\'t update the follow.';
+
+  @override
   String get runnersDiscoverableTitle => 'Let others find me';
 
   @override
   String get runnersDiscoverableSubtitle =>
-      'Appear in the directory for Trazos users with Strava.';
+      'Appear in profile searches and Strava suggestions.';
 
   @override
   String get runnersRequests => 'Requests';
@@ -581,6 +621,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileRunnersTooltip => 'Runners';
 
   @override
+  String get profileCommunityTitle => 'Your running crew';
+
+  @override
+  String get profileCommunitySubtitle =>
+      'Find friends and follow their next conquest.';
+
+  @override
+  String get profileFindPeopleAction => 'Find people';
+
+  @override
+  String get profileProgressTitle => 'Your progress';
+
+  @override
+  String get profileStatsTitle => 'This season';
+
+  @override
+  String get profileSpaceTitle => 'Your space';
+
+  @override
+  String get profileServicesTitle => 'Connected services';
+
+  @override
   String get profileSignOutAction => 'Sign out';
 
   @override
@@ -631,6 +693,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profilePhotoUpdatedMessage => 'Profile photo updated.';
+
+  @override
+  String get profileChangePhotoAction => 'Change profile photo';
 
   @override
   String profilePhotoUploadError(String error) {

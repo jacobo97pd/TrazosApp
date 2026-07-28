@@ -294,6 +294,13 @@ service cloud.firestore {
         && request.resource.data.followerId == request.auth.uid
         && request.resource.data.followeeId is string
         && request.resource.data.followeeId != request.auth.uid
+        && exists(
+          /databases/$(database)/documents/users/$(request.resource.data.followeeId)
+        )
+        && !isBlockedConnection(
+          request.auth.uid,
+          request.resource.data.followeeId
+        )
         && followId == request.resource.data.followerId + '_' +
              request.resource.data.followeeId
         && request.resource.data.createdAt == request.time
@@ -312,6 +319,10 @@ service cloud.firestore {
         && resource.data.followeeId == request.auth.uid
         && resource.data.status == 'pending'
         && request.resource.data.status == 'accepted'
+        && !isBlockedConnection(
+          resource.data.followerId,
+          resource.data.followeeId
+        )
         && request.resource.data.followerId == resource.data.followerId
         && request.resource.data.followeeId == resource.data.followeeId
         && request.resource.data.updatedAt == request.time

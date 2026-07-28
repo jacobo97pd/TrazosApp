@@ -15,7 +15,7 @@ class SocialPrivacy {
   /// conquistas/historias de nivel "conexiones".
   final bool private;
 
-  /// "Permitir que otros usuarios conectados a Strava me encuentren en Trazos".
+  /// Permite aparecer en búsquedas de perfiles y sugerencias de Strava.
   final bool discoverable;
   final bool showProfile;
   final bool showActivities;
