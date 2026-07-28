@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import '../core/theme.dart';
 import '../core/router.dart';
@@ -33,8 +34,30 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   _AuthMode _mode = _AuthMode.signIn;
   bool _obscurePass = true;
 
+  VideoPlayerController? _videoCtrl;
+  bool _videoReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller =
+        VideoPlayerController.asset('assets/login/video-login-fondo.mp4');
+    _videoCtrl = controller;
+    controller
+      ..setLooping(true)
+      ..setVolume(0);
+    controller.initialize().then((_) {
+      if (!mounted) return;
+      controller.play();
+      setState(() => _videoReady = true);
+    }).catchError((_) {
+      // Si el vídeo no carga, se queda el fondo oscuro por defecto.
+    });
+  }
+
   @override
   void dispose() {
+    _videoCtrl?.dispose();
     _emailCtrl.dispose();
     _passCtrl.dispose();
     _confirmPassCtrl.dispose();
@@ -157,10 +180,38 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: Form(
+      body: Stack(
+        children: [
+          // Vídeo de fondo en bucle (silenciado). Fallback: fondo oscuro.
+          if (_videoReady && _videoCtrl != null)
+            Positioned.fill(
+              child: ClipRect(
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: _videoCtrl!.value.size.width,
+                    height: _videoCtrl!.value.size.height,
+                    child: VideoPlayer(_videoCtrl!),
+                  ),
+                ),
+              ),
+            ),
+          // Oscurecido para legibilidad del formulario.
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x99000000), Color(0xD9000000)],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,8 +408,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ],
             ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

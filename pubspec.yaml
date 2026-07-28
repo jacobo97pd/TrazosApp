@@ -53,6 +53,7 @@ dependencies:
   flutter_svg: ^2.0.10+1
   shimmer: ^3.0.0
   image_picker: ^1.1.2          # subir foto de perfil
+  video_player: ^2.9.2          # vídeo de fondo del login
 
   # ── Utilidades ──────────────────────────────────────────────────────────────
   intl: ^0.19.0
@@ -83,6 +84,7 @@ flutter:
     - assets/images/
     - assets/lottie/
     - assets/icons/
+    - assets/login/
     - assets/map_style_dark.json
 
   # La fuente DMSans se carga vía el paquete `google_fonts` (descarga en runtime),
