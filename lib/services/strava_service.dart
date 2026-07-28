@@ -37,6 +37,14 @@ class StravaTokenData {
   final String athleteName;
 }
 
+enum StravaFailure { browserOpen, timeout, sessionExpired, rateLimited }
+
+class StravaServiceException implements Exception {
+  const StravaServiceException(this.failure);
+
+  final StravaFailure failure;
+}
+
 // ── Servicio principal ────────────────────────────────────────────────────────
 class StravaService {
   final _storage = const FlutterSecureStorage(
@@ -213,7 +221,7 @@ class StravaService {
     }
 
     if (!await launchUrl(webUri, mode: LaunchMode.externalApplication)) {
-      throw Exception('No se pudo abrir el navegador para Strava.');
+      throw const StravaServiceException(StravaFailure.browserOpen);
     }
   }
 
@@ -415,7 +423,7 @@ class StravaService {
           )
           .timeout(const Duration(seconds: 30));
     } on TimeoutException {
-      throw Exception('Tiempo de espera agotado. Comprueba tu conexión.');
+      throw const StravaServiceException(StravaFailure.timeout);
     }
 
     switch (response.statusCode) {
@@ -437,12 +445,10 @@ class StravaService {
           _storage.delete(key: _kRefreshToken),
           _storage.delete(key: _kExpiresAt),
         ]);
-        throw Exception(
-            'Sesión de Strava caducada. Vuelve a conectar en tu perfil.');
+        throw const StravaServiceException(StravaFailure.sessionExpired);
 
       case 429:
-        throw Exception(
-            'Límite de peticiones de Strava alcanzado. Inténtalo en unos minutos.');
+        throw const StravaServiceException(StravaFailure.rateLimited);
 
       default:
         return null;

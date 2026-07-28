@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../conquest/conquest_interaction_providers.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../social/runner_connection.dart';
 import '../social/social_providers.dart';
@@ -23,22 +24,20 @@ class _BlockedRunnersScreenState extends ConsumerState<BlockedRunnersScreen> {
 
   Future<void> _confirmUnblock(String userId, String displayName) async {
     if (_busyUserIds.contains(userId)) return;
+    final l = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('¿Desbloquear a $displayName?'),
-        content: const Text(
-          'Podréis volver a ver contenido público e interactuar. '
-          'La conexión anterior no se restaurará automáticamente.',
-        ),
+        title: Text(l.blockedRunnersUnblockDialogTitle(displayName)),
+        content: Text(l.blockedRunnersUnblockDialogBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(l.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Desbloquear'),
+            child: Text(l.blockedRunnersUnblockAction),
           ),
         ],
       ),
@@ -54,12 +53,14 @@ class _BlockedRunnersScreenState extends ConsumerState<BlockedRunnersScreen> {
       ref.invalidate(blockedRunnerIdsProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$displayName ha sido desbloqueado.')),
+        SnackBar(
+          content: Text(l.blockedRunnersUnblockedMessage(displayName)),
+        ),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo desbloquear al corredor.')),
+        SnackBar(content: Text(l.blockedRunnersUnblockError)),
       );
     } finally {
       if (mounted) setState(() => _busyUserIds.remove(userId));
@@ -68,6 +69,7 @@ class _BlockedRunnersScreenState extends ConsumerState<BlockedRunnersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final authUid = widget.currentUserId == null
         ? ref.watch(authStateProvider).valueOrNull?.uid
         : null;
@@ -76,7 +78,7 @@ class _BlockedRunnersScreenState extends ConsumerState<BlockedRunnersScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Corredores bloqueados')),
+      appBar: AppBar(title: Text(l.blockedRunnersTitle)),
       body: connections.when(
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
@@ -128,10 +130,11 @@ class _BlockedRunnerTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final user = ref.watch(userModelProvider(userId)).valueOrNull;
     final displayName = user?.displayName.trim().isNotEmpty == true
         ? user!.displayName.trim()
-        : 'Corredor';
+        : l.runnerFallbackName;
     final photoUrl = user?.photoUrl?.trim();
     final initial = displayName[0].toUpperCase();
 
@@ -139,7 +142,7 @@ class _BlockedRunnerTile extends ConsumerWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       leading: Semantics(
         image: true,
-        label: 'Avatar de $displayName',
+        label: l.blockedRunnersAvatarSemantics(displayName),
         excludeSemantics: true,
         child: CircleAvatar(
           backgroundColor: AppColors.surfaceAlt,
@@ -150,7 +153,7 @@ class _BlockedRunnerTile extends ConsumerWidget {
         ),
       ),
       title: Text(displayName, style: AppTextStyles.bodyLarge),
-      subtitle: const Text('No podéis ver ni interactuar con el contenido'),
+      subtitle: Text(l.blockedRunnersRelationshipSubtitle),
       trailing: busy
           ? const SizedBox(
               width: 24,
@@ -159,7 +162,7 @@ class _BlockedRunnerTile extends ConsumerWidget {
             )
           : TextButton(
               onPressed: () => onUnblock(displayName),
-              child: const Text('Desbloquear'),
+              child: Text(l.blockedRunnersUnblockAction),
             ),
     );
   }
@@ -169,33 +172,36 @@ class _EmptyBlockedRunners extends StatelessWidget {
   const _EmptyBlockedRunners();
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.person_off_outlined,
-                size: 52,
-                color: AppColors.textDisabled,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'No has bloqueado a ningún corredor',
-                style: AppTextStyles.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Aquí podrás revisar y retirar tus bloqueos.',
-                style: AppTextStyles.caption,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.person_off_outlined,
+              size: 52,
+              color: AppColors.textDisabled,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l.blockedRunnersEmptyTitle,
+              style: AppTextStyles.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l.blockedRunnersEmptyBody,
+              style: AppTextStyles.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _LoadError extends StatelessWidget {
@@ -204,24 +210,27 @@ class _LoadError extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'No se pudieron cargar los corredores bloqueados.',
-                style: AppTextStyles.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: onRetry,
-                child: const Text('Reintentar'),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l.blockedRunnersLoadError,
+              style: AppTextStyles.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: onRetry,
+              child: Text(l.blockedRunnersRetryAction),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

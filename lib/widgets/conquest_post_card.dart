@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../conquest/conquest_feed.dart';
 import '../conquest/conquest_interaction.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 
 class ConquestPostCard extends StatelessWidget {
   const ConquestPostCard({
@@ -28,7 +30,9 @@ class ConquestPostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final post = item.post;
+    final authorName = localizedRunnerName(l, item.author.displayName);
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
       clipBehavior: Clip.antiAlias,
@@ -42,7 +46,7 @@ class ConquestPostCard extends StatelessWidget {
               child: Row(
                 children: [
                   _AuthorAvatar(
-                    name: item.author.displayName,
+                    name: authorName,
                     photoUrl: item.author.photoUrl,
                   ),
                   const SizedBox(width: 10),
@@ -51,13 +55,15 @@ class ConquestPostCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.author.displayName,
+                          authorName,
                           style: AppTextStyles.titleMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          DateFormat('dd MMM · HH:mm').format(post.createdAt),
+                          DateFormat.MMMd(l.localeName)
+                              .add_jm()
+                              .format(post.createdAt),
                           style: AppTextStyles.caption,
                         ),
                       ],
@@ -68,7 +74,7 @@ class ConquestPostCard extends StatelessWidget {
                   if (onMore != null)
                     IconButton(
                       onPressed: onMore,
-                      tooltip: 'Más opciones',
+                      tooltip: l.moreOptions,
                       icon: const Icon(Icons.more_horiz_rounded),
                     ),
                 ],
@@ -83,7 +89,9 @@ class ConquestPostCard extends StatelessWidget {
               if (mediaUrl.isNotEmpty)
                 Semantics(
                   image: true,
-                  label: 'Imagen de la conquista de ${item.author.displayName}',
+                  label: l.conquestImageSemantics(
+                    authorName,
+                  ),
                   child: CachedNetworkImage(
                     imageUrl: mediaUrl,
                     width: double.infinity,
@@ -153,6 +161,7 @@ class ConquestActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final post = item.post;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
@@ -162,10 +171,11 @@ class ConquestActionsRow extends StatelessWidget {
             icon: item.myReaction == ReactionType.like
                 ? Icons.favorite_rounded
                 : Icons.favorite_border_rounded,
-            label: '${post.likesCount}',
+            label: formatLocalizedNumber(l, post.likesCount),
             selected: item.myReaction == ReactionType.like,
             isToggle: true,
-            tooltip: 'Me gusta',
+            tooltip: l.likeAction,
+            semanticsLabel: l.likeCountSemantics(post.likesCount),
             onPressed: onReaction == null
                 ? null
                 : () => onReaction!(item.myReaction == ReactionType.like
@@ -174,10 +184,11 @@ class ConquestActionsRow extends StatelessWidget {
           ),
           _ActionButton(
             icon: Icons.front_hand_rounded,
-            label: '${post.applauseCount}',
+            label: formatLocalizedNumber(l, post.applauseCount),
             selected: item.myReaction == ReactionType.applause,
             isToggle: true,
-            tooltip: 'Aplauso',
+            tooltip: l.applauseAction,
+            semanticsLabel: l.applauseCountSemantics(post.applauseCount),
             onPressed: onReaction == null
                 ? null
                 : () => onReaction!(item.myReaction == ReactionType.applause
@@ -186,8 +197,9 @@ class ConquestActionsRow extends StatelessWidget {
           ),
           _ActionButton(
             icon: Icons.chat_bubble_outline_rounded,
-            label: '${post.commentsCount}',
-            tooltip: 'Comentarios',
+            label: formatLocalizedNumber(l, post.commentsCount),
+            tooltip: l.commentsTitle,
+            semanticsLabel: l.commentsCountSemantics(post.commentsCount),
             onPressed: onComments,
           ),
           const Spacer(),
@@ -209,13 +221,23 @@ class _PostMetadata extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final post = item.post;
+    final zoneName = post.zoneNameSnapshot == 'Territorio'
+        ? l.territoryFallbackName
+        : post.zoneNameSnapshot;
     final parts = <String>[
-      if (post.zoneNameSnapshot.isNotEmpty) post.zoneNameSnapshot,
+      if (zoneName.isNotEmpty) zoneName,
       if (post.distanceSnapshot > 0)
-        '${(post.distanceSnapshot / 1000).toStringAsFixed(1)} km',
+        l.distanceKilometers(
+          formatLocalizedNumber(
+            l,
+            post.distanceSnapshot / 1000,
+            decimalDigits: 1,
+          ),
+        ),
       if (post.durationSnapshot > 0)
-        '${(post.durationSnapshot / 60).round()} min',
+        l.durationMinutes((post.durationSnapshot / 60).round()),
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
     return Text(parts.join(' · '), style: AppTextStyles.caption);
@@ -229,11 +251,14 @@ class _AuthorAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.trim().isEmpty ? 'T' : name.trim()[0].toUpperCase();
+    final l = AppLocalizations.of(context);
+    final displayName =
+        name.trim().isEmpty ? l.runnerFallbackName : name.trim();
+    final initial = displayName[0].toUpperCase();
     return Semantics(
       container: true,
       image: true,
-      label: 'Avatar de $name',
+      label: l.avatarSemantics(displayName),
       excludeSemantics: true,
       child: CircleAvatar(
         radius: 20,
@@ -252,6 +277,7 @@ class _ActionButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.tooltip,
+    required this.semanticsLabel,
     this.selected = false,
     this.isToggle = false,
     this.onPressed,
@@ -260,6 +286,7 @@ class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final String tooltip;
+  final String semanticsLabel;
   final bool selected;
   final bool isToggle;
   final VoidCallback? onPressed;
@@ -271,7 +298,7 @@ class _ActionButton extends StatelessWidget {
       button: true,
       enabled: onPressed != null,
       toggled: isToggle ? selected : null,
-      label: '$tooltip, $label',
+      label: semanticsLabel,
       excludeSemantics: true,
       child: TextButton.icon(
         onPressed: onPressed,
@@ -292,15 +319,18 @@ class _StoryBadge extends StatelessWidget {
   const _StoryBadge();
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.accent.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          'Historia',
-          style: AppTextStyles.labelMedium.copyWith(color: AppColors.accent),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.accent.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        l.storyBadge,
+        style: AppTextStyles.labelMedium.copyWith(color: AppColors.accent),
+      ),
+    );
+  }
 }

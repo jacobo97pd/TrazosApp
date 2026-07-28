@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
 import '../core/constants.dart';
 import '../core/router.dart';
+import '../l10n/app_localizations.dart';
 import '../services/strava_service.dart';
 import '../widgets/trazos_wordmark.dart';
 
@@ -83,6 +84,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
@@ -114,7 +117,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       const SizedBox(height: 20),
                       const TrazosWordmark(width: 250),
                       const SizedBox(height: 8),
-                      Text('Conquista la ciudad corriendo',
+                      Text(l.splashTagline,
                           style: AppTextStyles.bodyMedium
                               .copyWith(color: AppColors.textSecondary)),
                       if (_connectingStrava) ...[
@@ -126,7 +129,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               strokeWidth: 2.5, color: Color(0xFFFC4C02)),
                         ),
                         const SizedBox(height: 12),
-                        Text('Conectando con Strava…',
+                        Text(l.connectingWithStrava,
                             style: AppTextStyles.caption),
                       ],
                     ],

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/router.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
 import '../social/runner_connection.dart';
@@ -16,6 +17,7 @@ class CorredoresScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final myUid = ref.watch(authStateProvider).valueOrNull?.uid;
     final privacy = ref.watch(socialPrivacyProvider).valueOrNull;
     final conns = ref.watch(myConnectionsProvider).valueOrNull ?? const [];
@@ -30,7 +32,7 @@ class CorredoresScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Corredores')),
+      appBar: AppBar(title: Text(l.runnersTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -50,10 +52,12 @@ class CorredoresScreen extends ConsumerWidget {
                   ? null
                   : (v) =>
                       ref.read(connectionControllerProvider).setDiscoverable(v),
-              title: Text('Que otros me encuentren',
-                  style: AppTextStyles.bodyLarge),
+              title: Text(
+                l.runnersDiscoverableTitle,
+                style: AppTextStyles.bodyLarge,
+              ),
               subtitle: Text(
-                'Aparece en el directorio para usuarios de Trazos con Strava.',
+                l.runnersDiscoverableSubtitle,
                 style: AppTextStyles.caption,
               ),
             ),
@@ -61,24 +65,24 @@ class CorredoresScreen extends ConsumerWidget {
           const SizedBox(height: 16),
 
           if (pending.isNotEmpty) ...[
-            _Header('Solicitudes'),
+            _Header(l.runnersRequests),
             for (final c in pending)
               _RunnerTile(
                 uid: c.requesterUserId,
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  _MiniBtn('Aceptar', AppColors.green,
+                  _MiniBtn(l.runnersAccept, AppColors.green,
                       () => _c(ref).accept(c.requesterUserId)),
                   const SizedBox(width: 6),
-                  _MiniBtn('Ignorar', AppColors.textSecondary,
+                  _MiniBtn(l.runnersIgnore, AppColors.textSecondary,
                       () => _c(ref).decline(c.requesterUserId)),
                 ]),
               ),
             const SizedBox(height: 16),
           ],
 
-          _Header('Conexiones'),
+          _Header(l.runnersConnections),
           if (accepted.isEmpty)
-            _EmptyLine('Aún no tienes conexiones.')
+            _EmptyLine(l.runnersNoConnections)
           else
             for (final c in accepted)
               _RunnerTile(
@@ -93,25 +97,26 @@ class CorredoresScreen extends ConsumerWidget {
               ),
           const SizedBox(height: 16),
 
-          _Header('Sugerencias'),
+          _Header(l.runnersSuggestions),
           suggestions.when(
             loading: () => const Padding(
                 padding: EdgeInsets.all(12),
                 child: Center(child: CircularProgressIndicator())),
-            error: (e, _) => _EmptyLine('No se pudieron cargar.'),
+            error: (e, _) => _EmptyLine(l.runnersSuggestionsLoadError),
             data: (list) {
               if (privacy?.discoverable != true) {
-                return _EmptyLine(
-                    'Activa el descubrimiento para ver sugerencias.');
+                return _EmptyLine(l.runnersEnableDiscovery);
               }
-              if (list.isEmpty) return _EmptyLine('Sin sugerencias por ahora.');
+              if (list.isEmpty) {
+                return _EmptyLine(l.runnersNoSuggestions);
+              }
               return Column(children: [
                 for (final u in list)
                   _RunnerTile(
                     uid: u.uid,
                     user: u,
                     trailing: _MiniBtn(
-                        'Añadir',
+                        l.runnersAdd,
                         AppColors.accent,
                         () => _c(ref)
                             .request(u.uid, ConnectionSource.stravaMatch)),
@@ -128,6 +133,7 @@ class CorredoresScreen extends ConsumerWidget {
       ref.read(connectionControllerProvider);
 
   void _menu(BuildContext context, WidgetRef ref, String other) {
+    final l = AppLocalizations.of(context);
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
@@ -135,7 +141,7 @@ class CorredoresScreen extends ConsumerWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.person_remove_outlined),
-            title: const Text('Eliminar conexión'),
+            title: Text(l.runnersRemoveConnection),
             onTap: () {
               _c(ref).remove(other);
               Navigator.pop(context);
@@ -143,7 +149,7 @@ class CorredoresScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.block, color: AppColors.accent),
-            title: const Text('Bloquear'),
+            title: Text(l.runnersBlock),
             onTap: () {
               _c(ref).block(other);
               Navigator.pop(context);
@@ -205,9 +211,11 @@ class _RunnerTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final u = user ?? ref.watch(userModelProvider(uid)).valueOrNull;
-    final name =
-        u?.displayName.trim().isNotEmpty == true ? u!.displayName : 'Runner';
+    final name = u?.displayName.trim().isNotEmpty == true
+        ? u!.displayName
+        : l.runnerFallbackName;
     final photo = u?.photoUrl?.trim();
     return ListTile(
       contentPadding: EdgeInsets.zero,

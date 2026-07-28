@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 import '../social/social_providers.dart';
 
 // Páginas legales (Firebase Hosting).
@@ -44,29 +45,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _openUrl(String url) async {
-    final ok = await launchUrl(Uri.parse(url),
-        mode: LaunchMode.externalApplication);
-    if (!ok) _snack('No se pudo abrir el enlace.');
+    final l = AppLocalizations.of(context);
+    final ok =
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!ok) _snack(l.cantOpenLink);
   }
 
   Future<void> _clearCache() async {
+    final l = AppLocalizations.of(context);
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('¿Limpiar caché?'),
-        content: const Text(
-          'Se borran las imágenes guardadas temporalmente (fotos de perfil, '
-          'logos…). Tu cuenta y tus datos no se tocan.',
-        ),
+        title: Text(l.settingsClearCacheDialogTitle),
+        content: Text(l.settingsClearCacheDialogBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text(l.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Limpiar'),
+            child: Text(l.settingsClearAction),
           ),
         ],
       ),
@@ -81,9 +81,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ..clearLiveImages();
       await CachedNetworkImage.evictFromCache('');
       await DefaultCacheManager().emptyCache();
-      _snack('Caché limpiada.');
+      _snack(l.settingsCacheClearedMessage);
     } catch (e) {
-      _snack('No se pudo limpiar la caché: $e');
+      _snack(l.settingsClearCacheError(e.toString()));
     } finally {
       if (mounted) setState(() => _clearing = false);
     }
@@ -91,31 +91,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final email = FirebaseAuth.instance.currentUser?.email;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Ajustes')),
+      appBar: AppBar(title: Text(l.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 12),
         children: [
           if (email != null && email.isNotEmpty) ...[
-            const _SectionHeader('Cuenta'),
+            _SectionHeader(l.settingsAccountSection),
             _SettingsTile(
               icon: Icons.email_outlined,
-              title: 'Correo',
+              title: l.settingsEmailTitle,
               subtitle: email,
             ),
           ],
-
-          const _SectionHeader('Privacidad'),
+          _SectionHeader(l.settingsPrivacySection),
           _PrivateAccountTile(),
-
-          const _SectionHeader('Aplicación'),
+          _SectionHeader(l.settingsApplicationSection),
           _SettingsTile(
             icon: Icons.cleaning_services_outlined,
-            title: 'Limpiar caché',
-            subtitle: 'Libera espacio borrando imágenes temporales',
+            title: l.settingsClearCacheTitle,
+            subtitle: l.settingsClearCacheSubtitle,
             trailing: _clearing
                 ? const SizedBox(
                     width: 18,
@@ -128,21 +127,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           _SettingsTile(
             icon: Icons.info_outline_rounded,
-            title: 'Versión',
-            subtitle: _version.isEmpty ? '…' : _version,
+            title: l.settingsVersionTitle,
+            subtitle: _version.isEmpty ? l.loadingPlaceholder : _version,
           ),
-
-          const _SectionHeader('Legal'),
+          _SectionHeader(l.settingsLegalSection),
           _SettingsTile(
             icon: Icons.description_outlined,
-            title: 'Términos de servicio',
+            title: l.settingsTermsOfServiceTitle,
             trailing: const Icon(Icons.open_in_new_rounded,
                 size: 18, color: AppColors.textSecondary),
             onTap: () => _openUrl(_kTermsUrl),
           ),
           _SettingsTile(
             icon: Icons.privacy_tip_outlined,
-            title: 'Política de privacidad',
+            title: l.settingsPrivacyPolicyTitle,
             trailing: const Icon(Icons.open_in_new_rounded,
                 size: 18, color: AppColors.textSecondary),
             onTap: () => _openUrl(_kPrivacyUrl),
@@ -156,15 +154,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 class _PrivateAccountTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final isPrivate =
         ref.watch(socialPrivacyProvider).valueOrNull?.private ?? false;
     return SwitchListTile(
-      secondary:
-          const Icon(Icons.lock_outline_rounded, color: AppColors.textSecondary),
-      title: Text('Cuenta privada', style: AppTextStyles.bodyLarge),
+      secondary: const Icon(Icons.lock_outline_rounded,
+          color: AppColors.textSecondary),
+      title:
+          Text(l.settingsPrivateAccountTitle, style: AppTextStyles.bodyLarge),
       subtitle: Text(
-        'Solo los seguidores que apruebes verán tus conquistas e historias. '
-        'Las solicitudes quedan pendientes hasta que las aceptes.',
+        l.settingsPrivateAccountSubtitle,
         style: AppTextStyles.caption,
       ),
       activeThumbColor: AppColors.accent,

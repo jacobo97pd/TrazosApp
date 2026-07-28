@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/router.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 import '../social/follow_providers.dart';
 import '../social/social_providers.dart';
 import '../widgets/avatar_marker.dart';
@@ -21,24 +22,31 @@ class FollowListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return DefaultTabController(
       length: 2,
       initialIndex: showFollowingFirst ? 1 : 0,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: const Text('Comunidad'),
-          bottom: const TabBar(
+          title: Text(l.communityTitle),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Seguidores'),
-              Tab(text: 'Siguiendo'),
+              Tab(text: l.followersLabel),
+              Tab(text: l.followingLabel),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _RunnerIdList(provider: followersProvider(userId), emptyText: 'Todavía no tiene seguidores.'),
-            _RunnerIdList(provider: followingProvider(userId), emptyText: 'Todavía no sigue a nadie.'),
+            _RunnerIdList(
+              provider: followersProvider(userId),
+              emptyText: l.followNoFollowersYet,
+            ),
+            _RunnerIdList(
+              provider: followingProvider(userId),
+              emptyText: l.followNotFollowingAnyoneYet,
+            ),
           ],
         ),
       ),
@@ -54,13 +62,13 @@ class _RunnerIdList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final ids = ref.watch(provider);
     return ids.when(
       loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.accent)),
       error: (_, __) => Center(
-        child: Text('No se pudo cargar la lista.',
-            style: AppTextStyles.caption),
+        child: Text(l.followListLoadError, style: AppTextStyles.caption),
       ),
       data: (list) {
         if (list.isEmpty) {
@@ -85,10 +93,11 @@ class RunnerTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final user = ref.watch(userModelProvider(uid)).valueOrNull;
     final name = (user?.displayName.trim().isNotEmpty ?? false)
         ? user!.displayName.trim()
-        : 'Corredor';
+        : l.runnerFallbackName;
     final photo = user?.photoUrl?.trim();
     final hasPhoto = photo != null && photo.isNotEmpty;
 
@@ -103,7 +112,7 @@ class RunnerTile extends ConsumerWidget {
       title: Text(name, style: AppTextStyles.bodyLarge),
       subtitle: user == null
           ? null
-          : Text('Nivel ${user.level}', style: AppTextStyles.caption),
+          : Text(l.runnerLevel(user.level), style: AppTextStyles.caption),
       trailing: trailing,
     );
   }
@@ -115,22 +124,21 @@ class FollowRequestsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final requests = ref.watch(myPendingRequestsProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Solicitudes')),
+      appBar: AppBar(title: Text(l.followRequestsTitle)),
       body: requests.when(
         loading: () => const Center(
             child: CircularProgressIndicator(color: AppColors.accent)),
         error: (_, __) => Center(
-          child: Text('No se pudieron cargar las solicitudes.',
-              style: AppTextStyles.caption),
+          child: Text(l.followRequestsLoadError, style: AppTextStyles.caption),
         ),
         data: (list) {
           if (list.isEmpty) {
             return Center(
-              child: Text('No tienes solicitudes pendientes.',
-                  style: AppTextStyles.caption),
+              child: Text(l.followRequestsEmpty, style: AppTextStyles.caption),
             );
           }
           return ListView.builder(
@@ -170,6 +178,7 @@ class _RequestActionsState extends ConsumerState<_RequestActions> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     if (_busy) {
       return const SizedBox(
         width: 24,
@@ -183,12 +192,12 @@ class _RequestActionsState extends ConsumerState<_RequestActions> {
       children: [
         TextButton(
           onPressed: () => _run(() => controller.approve(widget.followerId)),
-          child: const Text('Aceptar'),
+          child: Text(l.followRequestAcceptAction),
         ),
         IconButton(
           onPressed: () => _run(() => controller.reject(widget.followerId)),
           icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
-          tooltip: 'Rechazar',
+          tooltip: l.followRequestRejectTooltip,
         ),
       ],
     );

@@ -6,6 +6,7 @@ import 'package:runrace/conquest/conquest_feed.dart';
 import 'package:runrace/conquest/conquest_interaction.dart';
 import 'package:runrace/conquest/conquest_post.dart';
 import 'package:runrace/core/theme.dart';
+import 'package:runrace/l10n/app_localizations.dart';
 import 'package:runrace/widgets/conquest_post_card.dart';
 
 void main() {
@@ -42,6 +43,9 @@ void main() {
       tester.pumpWidget(
         MaterialApp(
           theme: buildAppTheme(),
+          locale: const Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: ConquestPostCard(
               item: item,
@@ -58,7 +62,7 @@ void main() {
 
     expect(find.text('Ana Runner'), findsOneWidget);
     expect(find.text('Primera conquista'), findsOneWidget);
-    expect(find.text('Centro · 5.1 km'), findsOneWidget);
+    expect(find.text('Centro · 5,1 km'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
@@ -108,7 +112,7 @@ void main() {
       onReaction: (_) {},
     );
 
-    final likeNode = tester.getSemantics(find.bySemanticsLabel('Me gusta, 2'));
+    final likeNode = tester.getSemantics(find.bySemanticsLabel('2 me gusta'));
     expect(likeNode.flagsCollection.isButton, isTrue);
     expect(likeNode.flagsCollection.isEnabled, Tristate.isTrue);
     expect(likeNode.flagsCollection.isToggled, Tristate.isTrue);

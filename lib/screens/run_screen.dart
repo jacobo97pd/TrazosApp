@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../core/constants.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../providers/run_provider.dart';
 import '../providers/zones_provider.dart';
 import 'create_post_sheet.dart';
@@ -28,7 +30,12 @@ class _RunScreenState extends ConsumerState<RunScreen> {
     super.initState();
     _confetti = ConfettiController(duration: const Duration(seconds: 3));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(runProvider.notifier).startRun();
+      if (!mounted) return;
+      final l = AppLocalizations.of(context);
+      ref.read(runProvider.notifier).startRun(
+            notificationTitle: l.runForegroundNotificationTitle,
+            notificationText: l.runForegroundNotificationText,
+          );
     });
   }
 
@@ -182,6 +189,7 @@ class _RunHud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 12,
@@ -202,11 +210,18 @@ class _RunHud extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _HudStat(label: 'TIEMPO', value: run.formattedDuration),
+          _HudStat(label: l.runTimeStat, value: run.formattedDuration),
           _HudDivider(),
-          _HudStat(label: 'KM', value: run.distanceKm.toStringAsFixed(2)),
+          _HudStat(
+            label: l.runDistanceStat,
+            value: formatLocalizedNumber(
+              l,
+              run.distanceKm,
+              decimalDigits: 2,
+            ),
+          ),
           _HudDivider(),
-          _HudStat(label: 'RITMO', value: run.formattedPace),
+          _HudStat(label: l.runPaceStat, value: run.formattedPace),
         ],
       ),
     );
@@ -247,6 +262,7 @@ class _RunBottom extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Container(
       padding: EdgeInsets.fromLTRB(
           20, 20, 20, MediaQuery.of(context).padding.bottom + 20),
@@ -280,7 +296,7 @@ class _RunBottom extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onStop,
                   icon: const Icon(Icons.stop_rounded, size: 18),
-                  label: const Text('Finalizar'),
+                  label: Text(l.finishRun),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.accent,
                     side: const BorderSide(color: AppColors.accent, width: 1.5),
@@ -302,13 +318,16 @@ class _StatusHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     if (!run.reachedMinDistance) {
       final progress = (run.distanceMeters / AppConstants.minRunDistanceMeters)
           .clamp(0.0, 1.0);
       return _ProgressBar(
         progress: progress,
-        label: '${run.distanceMeters.toInt()} / '
-            '${AppConstants.minRunDistanceMeters.toInt()} m mínimos',
+        label: l.runMinimumDistanceProgress(
+          run.distanceMeters.toInt(),
+          AppConstants.minRunDistanceMeters.toInt(),
+        ),
       );
     }
     return Container(
@@ -327,8 +346,7 @@ class _StatusHint extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Vuelve al punto de inicio para cerrar el cerco '
-              '(${run.distanceToStartMeters.toInt()} m)',
+              l.runReturnToStart(run.distanceToStartMeters.toInt()),
               style: AppTextStyles.labelMedium.copyWith(color: AppColors.green),
             ),
           ),
@@ -353,16 +371,23 @@ class _ResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final success = result == ZoneCaptureResult.success;
     final color = success ? AppColors.green : AppColors.gold;
-    final title = success ? '¡Territorio conquistado!' : 'Cerco cerrado';
+    final title = success ? l.territoryConqueredTitle : l.enclosureClosedTitle;
     final area = areaM2 ?? 0;
     final areaText = area >= 10000
-        ? '${(area / 1000000).toStringAsFixed(2)} km²'
-        : '$area m²';
+        ? l.areaSquareKilometers(
+            formatLocalizedNumber(
+              l,
+              area / 1000000,
+              decimalDigits: 2,
+            ),
+          )
+        : l.areaSquareMeters(formatLocalizedNumber(l, area));
     final message = success
-        ? 'Has conquistado $areaText. ¡Defiéndelo!'
-        : ZoneCaptureService.messageFor(result);
+        ? l.territoryConqueredMessage(areaText)
+        : _captureMessage(l, result);
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -390,7 +415,7 @@ class _ResultCard extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onLeaveMark,
               icon: const Icon(Icons.photo_camera_outlined, size: 18),
-              label: const Text('Dejar mi huella'),
+              label: Text(l.leaveMyMark),
             ),
             const SizedBox(height: 10),
           ],
@@ -400,13 +425,26 @@ class _ResultCard extends StatelessWidget {
               backgroundColor: success ? AppColors.green : AppColors.accent,
               foregroundColor: AppColors.background,
             ),
-            child: const Text('Volver al mapa'),
+            child: Text(l.backToMap),
           ),
         ],
       ),
     );
   }
 }
+
+String _captureMessage(
+  AppLocalizations l,
+  ZoneCaptureResult result,
+) =>
+    switch (result) {
+      ZoneCaptureResult.success => l.territoryConqueredTitle,
+      ZoneCaptureResult.insufficientDistance => l.captureInsufficientDistance,
+      ZoneCaptureResult.invalidSpeed => l.captureInvalidSpeed,
+      ZoneCaptureResult.areaTooSmall => l.captureAreaTooSmall,
+      ZoneCaptureResult.invalidPolygon => l.captureInvalidPolygon,
+      ZoneCaptureResult.serverError => l.captureServerError,
+    };
 
 class _CircleBtn extends StatelessWidget {
   const _CircleBtn(

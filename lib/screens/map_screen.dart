@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/router.dart';
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/zones_provider.dart';
 import '../services/permissions_service.dart';
 import '../widgets/adaptive_map.dart';
@@ -200,6 +201,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final zones = ref.watch(zonePolygonsProvider);
     final zoneMarkers = ref.watch(zoneMarkersProvider);
     _ensureAvatars(zoneMarkers);
@@ -269,7 +271,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     const TrazosWordmark(width: 150),
                     const SizedBox(height: 2),
                     Text(
-                      'Conquista las zonas, compite por ser el mejor',
+                      l.mapConquerSubtitle,
                       style: AppTextStyles.caption,
                     ),
                   ],
@@ -284,7 +286,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             child: ElevatedButton.icon(
               onPressed: () => context.push(AppRoutes.run),
               icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Correr'),
+              label: Text(l.runAction),
             ),
           ),
         ],

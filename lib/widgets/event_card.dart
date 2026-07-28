@@ -1,19 +1,18 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
 import '../models/event_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 
-const _dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-
-// Fecha en español sin depender de datos de locale de intl.
-String _fechaEs(DateTime d) {
-  final dia = _dias[(d.weekday - 1).clamp(0, 6)];
-  String dd(int n) => n.toString().padLeft(2, '0');
-  return '$dia ${dd(d.day)}/${dd(d.month)} · ${dd(d.hour)}:${dd(d.minute)}';
+String _formatEventDate(BuildContext context, DateTime date) {
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  return DateFormat.MMMEd(locale).add_jm().format(date);
 }
 
 /// Tarjeta de evento (club y tablón), con portada opcional a la derecha.
@@ -47,8 +46,11 @@ class _EventCardState extends ConsumerState<EventCard> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            AppLocalizations.of(context).errorWithDetails(e.toString()),
+          ),
+        ));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -56,20 +58,20 @@ class _EventCardState extends ConsumerState<EventCard> {
   }
 
   Future<void> _delete() async {
+    final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Eliminar evento'),
-        content: Text('¿Eliminar "${widget.event.title}"?'),
+        title: Text(l.eventDeleteTitle),
+        content: Text(l.eventDeleteConfirmation(widget.event.title)),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancelar')),
+              onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.accent),
-            child: const Text('Eliminar'),
+            child: Text(l.delete),
           ),
         ],
       ),
@@ -79,10 +81,11 @@ class _EventCardState extends ConsumerState<EventCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final e = widget.event;
     final user = ref.watch(userProfileProvider).valueOrNull;
     final uid = user?.uid;
-    final name = user?.displayName ?? 'Corredor';
+    final name = user?.displayName.trim() ?? '';
     final attending = uid != null && e.isAttending(uid);
     final canManage = uid != null && uid == e.createdBy;
     final active = widget.featured && !e.isPast;
@@ -125,17 +128,17 @@ class _EventCardState extends ConsumerState<EventCard> {
                       Row(
                         children: [
                           if (widget.featured)
-                            const _Badge(
+                            _Badge(
                               icon: Icons.star_rounded,
-                              label: 'DESTACADO',
+                              label: l.eventFeaturedBadge,
                               color: AppColors.accent,
                             ),
                           const Spacer(),
                           // Sin imagen, "Público" va aquí arriba.
                           if (!hasImage && e.isPublic)
-                            const _Badge(
+                            _Badge(
                               icon: Icons.public_rounded,
-                              label: 'Público',
+                              label: l.publicVisibility,
                               color: AppColors.green,
                             ),
                           if (canManage)
@@ -181,7 +184,7 @@ class _EventCardState extends ConsumerState<EventCard> {
                       const SizedBox(height: 12),
                       _IconLine(
                           icon: Icons.calendar_today_rounded,
-                          text: _fechaEs(e.dateTime)),
+                          text: _formatEventDate(context, e.dateTime)),
                       const SizedBox(height: 6),
                       _IconLine(icon: Icons.place_rounded, text: e.location),
                       if (e.notes.isNotEmpty) ...[
@@ -217,12 +220,12 @@ class _EventCardState extends ConsumerState<EventCard> {
                             ),
                           ),
                           if (e.isPublic)
-                            const Positioned(
+                            Positioned(
                               top: 8,
                               right: 8,
                               child: _Badge(
                                 icon: Icons.public_rounded,
-                                label: 'Público',
+                                label: l.publicVisibility,
                                 color: AppColors.green,
                                 solid: true,
                               ),
@@ -236,22 +239,20 @@ class _EventCardState extends ConsumerState<EventCard> {
             ),
           ),
           const SizedBox(height: 14),
-
           _AttendeesBar(event: e),
           const SizedBox(height: 14),
-
           SizedBox(
             width: double.infinity,
             child: e.isPast
-                ? const OutlinedButton(
+                ? OutlinedButton(
                     onPressed: null,
-                    child: Text('Evento finalizado'),
+                    child: Text(l.eventEnded),
                   )
                 : (attending
                     ? OutlinedButton.icon(
                         onPressed: _busy ? null : () => _toggle(uid, name),
                         icon: const Icon(Icons.check_rounded, size: 18),
-                        label: const Text('Apuntado · Salir'),
+                        label: Text(l.eventAttendingLeave),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.green,
                           side: const BorderSide(
@@ -263,7 +264,7 @@ class _EventCardState extends ConsumerState<EventCard> {
                             ? null
                             : () => _toggle(uid, name),
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Apuntarme'),
+                        label: Text(l.eventJoin),
                       )),
           ),
         ],
@@ -279,7 +280,10 @@ class _AttendeesBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final names = event.attendees.values.toList();
+    final l = AppLocalizations.of(context);
+    final names = event.attendees.values
+        .map((name) => localizedRunnerName(l, name))
+        .toList();
     final shown = names.take(3).toList();
     final extra = names.length - shown.length;
 
@@ -295,7 +299,7 @@ class _AttendeesBar extends StatelessWidget {
               size: 16, color: AppColors.textSecondary),
           const SizedBox(width: 6),
           Text(
-            '${event.attendeeCount} apuntado${event.attendeeCount == 1 ? '' : 's'}',
+            l.eventAttendeeCount(event.attendeeCount),
             style: AppTextStyles.labelMedium,
           ),
           const Spacer(),
@@ -319,7 +323,10 @@ class _AttendeesBar extends StatelessWidget {
               ),
             if (extra > 0) ...[
               const SizedBox(width: 10),
-              Text('+$extra', style: AppTextStyles.caption),
+              Text(
+                '+${formatLocalizedNumber(l, extra)}',
+                style: AppTextStyles.caption,
+              ),
             ],
           ],
         ],

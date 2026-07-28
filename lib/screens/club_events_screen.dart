@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme.dart';
 import '../core/router.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 import '../widgets/event_card.dart';
@@ -13,24 +14,26 @@ class ClubEventsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final clubId = ref.watch(userProfileProvider).valueOrNull?.clubId;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Eventos del club')),
+      appBar: AppBar(title: Text(l.clubEventsTitle)),
       floatingActionButton: clubId == null
           ? null
           : FloatingActionButton.extended(
               onPressed: () => context.push(AppRoutes.createEvent),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Crear evento'),
+              label: Text(l.communityCreateEvent),
             ),
       body: clubId == null
-          ? const Center(child: Text('No estás en ningún club'))
+          ? Center(child: Text(l.notInAClub))
           : ref.watch(clubEventsProvider(clubId)).when(
                 loading: () => const Center(
                     child: CircularProgressIndicator(color: AppColors.accent)),
-                error: (e, _) => Center(child: Text('Error: $e')),
+                error: (e, _) =>
+                    Center(child: Text(l.errorWithDetails(e.toString()))),
                 data: (events) {
                   if (events.isEmpty) return const _EmptyEvents();
                   // Próximos primero (por fecha), pasados al final.
@@ -54,18 +57,20 @@ class _EmptyEvents extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.event_rounded, size: 48, color: AppColors.textDisabled),
+            const Icon(Icons.event_rounded,
+                size: 48, color: AppColors.textDisabled),
             const SizedBox(height: 12),
-            Text('Aún no hay eventos',
+            Text(l.clubEventsEmptyTitle,
                 style: AppTextStyles.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: 6),
-            Text('Crea uno con el botón de abajo y planifica con tu club.',
+            Text(l.clubEventsEmptyDescription,
                 style: AppTextStyles.caption, textAlign: TextAlign.center),
           ],
         ),

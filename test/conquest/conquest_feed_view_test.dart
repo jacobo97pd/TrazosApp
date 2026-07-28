@@ -5,6 +5,7 @@ import 'package:runrace/conquest/conquest_feed.dart';
 import 'package:runrace/conquest/conquest_feed_providers.dart';
 import 'package:runrace/conquest/conquest_feed_repository.dart';
 import 'package:runrace/conquest/conquest_post.dart';
+import 'package:runrace/l10n/app_localizations.dart';
 import 'package:runrace/providers/auth_provider.dart';
 import 'package:runrace/screens/conquest_feed_view.dart';
 import 'package:runrace/services/analytics_service.dart';
@@ -23,6 +24,9 @@ void main() {
           authStateProvider.overrideWith((_) => Stream.value(null)),
         ],
         child: const MaterialApp(
+          locale: Locale('es'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(body: ConquestFeedView()),
         ),
       ),

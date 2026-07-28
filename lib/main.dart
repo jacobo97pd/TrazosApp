@@ -69,9 +69,9 @@ class TrazosApp extends ConsumerWidget {
     // Inicializa notificaciones push en cuanto haya usuario. Con `watch` (no
     // `listen`) también cubre el arranque en frío ya logueado; initialize() es
     // idempotente, así que los rebuilds no la relanzan.
-    if (ref.watch(authStateProvider).valueOrNull != null) {
-      NotificationService.initialize();
-    }
+    final authenticated = ref.watch(authStateProvider).valueOrNull != null;
+    final profileReady =
+        authenticated && ref.watch(userProfileProvider).valueOrNull != null;
 
     return MaterialApp.router(
       title: 'Trazos',
@@ -87,6 +87,11 @@ class TrazosApp extends ConsumerWidget {
               ? const Locale('es')
               : const Locale('en'),
       builder: (context, child) {
+        if (profileReady) {
+          NotificationService.initialize(
+            languageCode: Localizations.localeOf(context).languageCode,
+          );
+        }
         // Escala de texto fija — evita que ajustes de accesibilidad rompan el layout
         return MediaQuery(
           data:

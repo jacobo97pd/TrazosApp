@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme.dart';
 import '../core/router.dart';
+import '../l10n/app_localizations.dart';
 
 class ShellScreen extends StatelessWidget {
   const ShellScreen({super.key, required this.child});
@@ -12,31 +13,26 @@ class ShellScreen extends StatelessWidget {
     (
       icon: Icons.map_outlined,
       activeIcon: Icons.map_rounded,
-      label: 'Mapa',
       path: AppRoutes.map
     ),
     (
       icon: Icons.dynamic_feed_outlined,
       activeIcon: Icons.dynamic_feed_rounded,
-      label: 'Comunidad',
       path: AppRoutes.board
     ),
     (
       icon: Icons.leaderboard_outlined,
       activeIcon: Icons.leaderboard_rounded,
-      label: 'Ranking',
       path: AppRoutes.ranking
     ),
     (
       icon: Icons.person_outline,
       activeIcon: Icons.person_rounded,
-      label: 'Perfil',
       path: AppRoutes.profile
     ),
     (
       icon: Icons.groups_outlined,
       activeIcon: Icons.groups_rounded,
-      label: 'Club',
       path: AppRoutes.club
     ),
   ];
@@ -64,6 +60,14 @@ class ShellScreen extends StatelessWidget {
   }
 
   Widget _buildScaffold(BuildContext context, int idx) {
+    final l = AppLocalizations.of(context);
+    final labels = [
+      l.navMap,
+      l.communityTitle,
+      l.navRanking,
+      l.navProfile,
+      l.navClub,
+    ];
     return Scaffold(
       body: child,
       bottomNavigationBar: Container(
@@ -75,11 +79,12 @@ class ShellScreen extends StatelessWidget {
           indicatorColor: AppColors.accent.withValues(alpha: 0.18),
           selectedIndex: idx,
           onDestinationSelected: (i) => context.go(_tabs[i].path),
-          destinations: _tabs
-              .map((t) => NavigationDestination(
-                    icon: Icon(t.icon, color: AppColors.textSecondary),
-                    selectedIcon: Icon(t.activeIcon, color: AppColors.accent),
-                    label: t.label,
+          destinations: _tabs.indexed
+              .map((entry) => NavigationDestination(
+                    icon: Icon(entry.$2.icon, color: AppColors.textSecondary),
+                    selectedIcon:
+                        Icon(entry.$2.activeIcon, color: AppColors.accent),
+                    label: labels[entry.$1],
                   ))
               .toList(),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
