@@ -97,8 +97,21 @@
   },
 
   "runnersTitle": "Runners",
+  "runnersSearchTitle": "Find your people",
+  "runnersSearchSubtitle": "Follow friends and share every conquest.",
+  "runnersSearchHint": "Search by name",
+  "runnersSearchClearTooltip": "Clear search",
+  "runnersSearchMinChars": "Type at least 2 characters to search.",
+  "runnersSearchLoadError": "Profiles couldn't be loaded.",
+  "runnersSearchEmpty": "No runners match that name.",
+  "runnersSearchPrivacyHint": "Only people who have chosen to appear in search are shown.",
+  "runnersSearchResults": "{count, plural, =1{1 profile} other{{count} profiles}}",
+  "@runnersSearchResults": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "runnersFollowUpdateError": "Couldn't update the follow.",
   "runnersDiscoverableTitle": "Let others find me",
-  "runnersDiscoverableSubtitle": "Appear in the directory for Trazos users with Strava.",
+  "runnersDiscoverableSubtitle": "Appear in profile searches and Strava suggestions.",
   "runnersRequests": "Requests",
   "runnersAccept": "Accept",
   "runnersIgnore": "Ignore",
@@ -238,6 +251,13 @@
 
   "profileTitle": "Profile",
   "profileRunnersTooltip": "Runners",
+  "profileCommunityTitle": "Your running crew",
+  "profileCommunitySubtitle": "Find friends and follow their next conquest.",
+  "profileFindPeopleAction": "Find people",
+  "profileProgressTitle": "Your progress",
+  "profileStatsTitle": "This season",
+  "profileSpaceTitle": "Your space",
+  "profileServicesTitle": "Connected services",
   "profileSignOutAction": "Sign out",
   "profileNoUserData": "No user data",
   "profileSignOutDialogTitle": "Sign out?",
@@ -255,6 +275,7 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "profilePhotoUpdatedMessage": "Profile photo updated.",
+  "profileChangePhotoAction": "Change profile photo",
   "profilePhotoUploadError": "Couldn't upload the photo: {error}",
   "@profilePhotoUploadError": {
     "placeholders": { "error": { "type": "String" } }

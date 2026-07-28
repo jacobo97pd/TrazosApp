@@ -1585,6 +1585,12 @@ exports.blockRunner = onCall({ region: REGION }, async (request) => {
     .collection("connections")
     .doc(connectionIdFor(uid, otherUserId));
   const otherUserRef = db.collection("users").doc(otherUserId);
+  const outgoingFollowRef = db
+    .collection("follows")
+    .doc(`${uid}_${otherUserId}`);
+  const incomingFollowRef = db
+    .collection("follows")
+    .doc(`${otherUserId}_${uid}`);
   return db.runTransaction(async (transaction) => {
     const [connectionDocument, otherUserDocument] = await Promise.all([
       transaction.get(connectionRef),
@@ -1593,6 +1599,8 @@ exports.blockRunner = onCall({ region: REGION }, async (request) => {
     if (!otherUserDocument.exists) {
       throw new HttpsError("not-found", "El corredor no existe.");
     }
+    transaction.delete(outgoingFollowRef);
+    transaction.delete(incomingFollowRef);
     if (connectionDocument.exists && connectionDocument.data().status === "blocked") {
       const blockers = blockingUsers(connectionDocument.data());
       if (blockers.includes(uid)) {

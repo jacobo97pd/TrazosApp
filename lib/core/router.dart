@@ -129,7 +129,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.corredores,
-        builder: (_, __) => const CorredoresScreen(),
+        builder: (_, state) => CorredoresScreen(
+          focusSearch: state.uri.queryParameters['focus'] == 'search',
+        ),
       ),
       GoRoute(
         path: AppRoutes.myConquests,

@@ -24,20 +24,19 @@ final followStatusProvider =
   return ref.watch(followRepositoryProvider).watchStatus(me, userId);
 });
 
-final followerCountProvider =
-    FutureProvider.autoDispose.family<int, String>((ref, userId) =>
-        ref.watch(followRepositoryProvider).followerCount(userId));
+final followerCountProvider = FutureProvider.autoDispose.family<int, String>(
+    (ref, userId) => ref.watch(followRepositoryProvider).followerCount(userId));
 
-final followingCountProvider =
-    FutureProvider.autoDispose.family<int, String>((ref, userId) =>
+final followingCountProvider = FutureProvider.autoDispose.family<int, String>(
+    (ref, userId) =>
         ref.watch(followRepositoryProvider).followingCount(userId));
 
-final followersProvider =
-    StreamProvider.autoDispose.family<List<String>, String>((ref, userId) =>
+final followersProvider = StreamProvider.autoDispose
+    .family<List<String>, String>((ref, userId) =>
         ref.watch(followRepositoryProvider).watchFollowers(userId));
 
-final followingProvider =
-    StreamProvider.autoDispose.family<List<String>, String>((ref, userId) =>
+final followingProvider = StreamProvider.autoDispose
+    .family<List<String>, String>((ref, userId) =>
         ref.watch(followRepositoryProvider).watchFollowing(userId));
 
 /// Solicitudes pendientes que ha recibido el usuario actual.
@@ -63,14 +62,14 @@ class FollowController {
     if (me == null || me == userId) return;
     final repo = _ref.read(followRepositoryProvider);
     if (status == FollowStatus.none) {
-      final isPrivate =
-          await _ref.read(runnerIsPrivateProvider(userId).future);
+      final isPrivate = await _ref.read(runnerIsPrivateProvider(userId).future);
       await repo.follow(me, userId, targetIsPrivate: isPrivate);
     } else {
       // pending → cancela la solicitud; accepted → deja de seguir.
       await repo.unfollow(me, userId);
     }
     _ref.invalidate(followerCountProvider(userId));
+    _ref.invalidate(followingCountProvider(me));
   }
 
   /// El usuario actual aprueba la solicitud de [followerId].
