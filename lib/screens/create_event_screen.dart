@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../core/theme.dart';
@@ -22,6 +25,18 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   DateTime _dateTime  = DateTime.now().add(const Duration(days: 1));
   bool _isPublic      = false;
   bool _saving        = false;
+  Uint8List? _imageBytes;
+
+  Future<void> _pickImage() async {
+    final x = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2000,
+      imageQuality: 92,
+    );
+    if (x == null) return;
+    final bytes = await x.readAsBytes();
+    if (mounted) setState(() => _imageBytes = bytes);
+  }
 
   @override
   void dispose() {
@@ -71,6 +86,13 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
           await FirebaseFirestore.instance.collection('clubs').doc(clubId).get();
       final clubName = clubSnap.data()?['name'] as String? ?? 'Club';
 
+      String? imageUrl, imagePath;
+      if (_imageBytes != null) {
+        final up = await EventsService.uploadImage(uid: uid, bytes: _imageBytes!);
+        imageUrl = up.url;
+        imagePath = up.path;
+      }
+
       await EventsService.create(
         clubId:      clubId,
         clubName:    clubName,
@@ -81,6 +103,8 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
         isPublic:    _isPublic,
         creatorUid:  uid,
         creatorName: user?.displayName ?? 'Corredor',
+        imageUrl:         imageUrl,
+        imageStoragePath: imagePath,
       );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -101,6 +125,10 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          // Portada opcional del evento.
+          _ImagePickerTile(bytes: _imageBytes, onPick: _pickImage,
+              onRemove: () => setState(() => _imageBytes = null)),
+          const SizedBox(height: 16),
           TextField(
             controller: _titleCtrl,
             decoration: const InputDecoration(labelText: 'Título del evento'),
@@ -166,6 +194,71 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
                 : const Text('Crear evento'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ImagePickerTile extends StatelessWidget {
+  const _ImagePickerTile({
+    required this.bytes,
+    required this.onPick,
+    required this.onRemove,
+  });
+
+  final Uint8List? bytes;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    if (bytes != null) {
+      return Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.memory(
+              bytes!,
+              height: 170,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: Material(
+              color: Colors.black54,
+              shape: const CircleBorder(),
+              child: IconButton(
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                onPressed: onRemove,
+                tooltip: 'Quitar imagen',
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return InkWell(
+      onTap: onPick,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        height: 120,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.add_photo_alternate_outlined,
+                color: AppColors.textSecondary, size: 30),
+            const SizedBox(height: 8),
+            Text('Añadir portada (opcional)', style: AppTextStyles.caption),
+          ],
+        ),
       ),
     );
   }

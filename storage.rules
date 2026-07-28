@@ -32,6 +32,18 @@ service firebase.storage {
                    && request.resource.contentType.matches('image/.*');
     }
 
+    // Portadas de eventos: escribe/borra solo el creador (ruta por uid, id
+    // generado). Lectura autenticada. Límite 8 MB, solo imágenes. Además, una
+    // función programada borra la imagen cuando el evento termina.
+    match /event_media/{uid}/{fileName} {
+      allow read:   if request.auth != null;
+      allow write:  if request.auth != null
+                    && request.auth.uid == uid
+                    && request.resource.size < 8 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     // Por defecto: todo lo demás denegado.
     match /{allPaths=**} {
       allow read, write: if false;

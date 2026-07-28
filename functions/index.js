@@ -11,6 +11,7 @@ const {
 } = require("firebase-admin/firestore");
 const { getMessaging }        = require("firebase-admin/messaging");
 const { getAuth }             = require("firebase-admin/auth");
+const { getStorage }          = require("firebase-admin/storage");
 const turf                    = require("@turf/turf");
 
 initializeApp();
@@ -1620,6 +1621,44 @@ exports.moderateConquestPost = onCall({ region: REGION }, async (request) => {
     return { changed: true, moderationStatus: status };
   });
 });
+
+// ── Limpieza: borra la portada de Storage cuando el evento ha terminado ──────
+// Los eventos con dateTime en el pasado ya no se muestran; liberamos su imagen
+// y quitamos las referencias del documento (idempotente: solo procesa los que
+// aún conservan imageStoragePath).
+exports.cleanupPastEventMedia = onSchedule(
+  { schedule: "every day 04:00", region: REGION },
+  async () => {
+    const now = Timestamp.now();
+    const snap = await db
+      .collection("events")
+      .where("dateTime", "<", now)
+      .get();
+    if (snap.empty) {
+      console.log("cleanupPastEventMedia: no hay eventos pasados.");
+      return;
+    }
+
+    const bucket = getStorage().bucket();
+    let cleaned = 0;
+    for (const doc of snap.docs) {
+      const path = doc.data().imageStoragePath;
+      if (typeof path !== "string" || path.length === 0) continue;
+      try {
+        await bucket.file(path).delete({ ignoreNotFound: true });
+      } catch (err) {
+        console.warn("cleanupPastEventMedia: fallo al borrar", path,
+          err.code ?? err.message);
+      }
+      await doc.ref.update({
+        imageStoragePath: FieldValue.delete(),
+        imageUrl: FieldValue.delete(),
+      });
+      cleaned += 1;
+    }
+    console.log(`cleanupPastEventMedia: ${cleaned} portada(s) borradas.`);
+  }
+);
 
 // ── Seguir corredores: notifica al recibir un nuevo seguidor ─────────────────
 // El documento follows/{followerId}_{followeeId} lo crea el cliente (reglas).

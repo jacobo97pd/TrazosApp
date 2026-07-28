@@ -15,6 +15,8 @@ class EventModel {
     this.notes = '',
     this.isPublic = false,
     this.attendees = const {},
+    this.imageUrl,
+    this.imageStoragePath,
   });
 
   final String id;
@@ -27,6 +29,8 @@ class EventModel {
   final String notes;
   final bool isPublic;
   final Map<String, String> attendees; // uid -> displayName
+  final String? imageUrl; // portada opcional subida por el creador
+  final String? imageStoragePath; // ruta en Storage (para borrarla al acabar)
 
   int  get attendeeCount => attendees.length;
   bool isAttending(String uid) => attendees.containsKey(uid);
@@ -45,6 +49,8 @@ class EventModel {
       notes:     d['notes']     as String? ?? '',
       isPublic:  d['isPublic']  as bool? ?? false,
       attendees: Map<String, String>.from(d['attendees'] as Map? ?? {}),
+      imageUrl:         d['imageUrl']         as String?,
+      imageStoragePath: d['imageStoragePath'] as String?,
     );
   }
 
@@ -58,5 +64,7 @@ class EventModel {
         'notes':     notes,
         'isPublic':  isPublic,
         'attendees': attendees,
+        if (imageUrl != null) 'imageUrl': imageUrl,
+        if (imageStoragePath != null) 'imageStoragePath': imageStoragePath,
       };
 }

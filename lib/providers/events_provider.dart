@@ -1,6 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../conquest/image_sanitization_service.dart';
 import '../models/event_model.dart';
 
 final _events = FirebaseFirestore.instance.collection('events');
@@ -41,6 +46,8 @@ class EventsService {
     required bool isPublic,
     required String creatorUid,
     required String creatorName,
+    String? imageUrl,
+    String? imageStoragePath,
   }) {
     final model = EventModel(
       id:        '',
@@ -53,6 +60,8 @@ class EventsService {
       notes:     notes,
       isPublic:  isPublic,
       attendees: {creatorUid: creatorName}, // el creador se apunta automáticamente
+      imageUrl:         imageUrl,
+      imageStoragePath: imageStoragePath,
     );
     return _events.add(model.toFirestore());
   }
@@ -63,5 +72,31 @@ class EventsService {
   static Future<void> leave(EventModel e, String uid) =>
       _events.doc(e.id).update({'attendees.$uid': FieldValue.delete()});
 
-  static Future<void> delete(String eventId) => _events.doc(eventId).delete();
+  // Sube (saneada, sin EXIF) la portada del evento y devuelve url + ruta.
+  static Future<({String url, String path})> uploadImage({
+    required String uid,
+    required Uint8List bytes,
+  }) async {
+    final sanitized = const ImageSanitizationService().sanitize(bytes);
+    final path = 'event_media/$uid/${const Uuid().v4()}.jpg';
+    final ref = FirebaseStorage.instance.ref(path);
+    await ref.putData(
+      sanitized.bytes,
+      SettableMetadata(contentType: 'image/jpeg'),
+    );
+    return (url: await ref.getDownloadURL(), path: path);
+  }
+
+  // Borra el evento y, si tenía portada, también la imagen de Storage.
+  static Future<void> delete(EventModel e) async {
+    final path = e.imageStoragePath;
+    if (path != null && path.isNotEmpty) {
+      try {
+        await FirebaseStorage.instance.ref(path).delete();
+      } catch (_) {
+        // La imagen puede no existir; no bloquea el borrado del evento.
+      }
+    }
+    await _events.doc(e.id).delete();
+  }
 }
