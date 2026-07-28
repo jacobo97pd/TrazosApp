@@ -93,7 +93,7 @@ class _RankingHeader extends StatelessWidget {
         children: [
           // Foto (si aún no está el asset, degrada a un degradado oscuro).
           Image.asset(
-            'assets/images/ranking-hero.jpg',
+            'assets/images/ranking-fondo.jpeg',
             fit: BoxFit.cover,
             alignment: Alignment.topCenter,
             errorBuilder: (_, __, ___) => const DecoratedBox(
