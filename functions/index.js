@@ -1,5 +1,6 @@
-const { onCall, HttpsError }  = require("firebase-functions/v2/https");
-const { onDocumentWritten }   = require("firebase-functions/v2/firestore");
+const { onCall, HttpsError, onRequest } = require("firebase-functions/v2/https");
+const { onDocumentWritten, onDocumentCreated } =
+  require("firebase-functions/v2/firestore");
 const { onSchedule }          = require("firebase-functions/v2/scheduler");
 const { defineSecret }        = require("firebase-functions/params");
 const { initializeApp }       = require("firebase-admin/app");
@@ -37,6 +38,10 @@ const STRAVA_CLIENT_ID     = defineSecret("STRAVA_CLIENT_ID");
 const STRAVA_CLIENT_SECRET = defineSecret("STRAVA_CLIENT_SECRET");
 
 const STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token";
+const STRAVA_API_BASE = "https://www.strava.com/api/v3";
+// Token de verificación del webhook de Strava (no sensible; solo evita que
+// cualquiera valide la suscripción). Debe coincidir con el usado al crearla.
+const STRAVA_WEBHOOK_VERIFY_TOKEN = "trazos-strava-webhook-2026";
 
 // Feed e interacciones de conquistas.
 const FEED_DEFAULT_LIMIT = 20;
@@ -129,6 +134,8 @@ const PUSH_MESSAGES = Object.freeze({
     newFollowerBody: "Tap to view their profile.",
     followAcceptedTitle: (name) => `${name} accepted your request`,
     followAcceptedBody: "You can now see their conquests.",
+    stravaImportTitle: "Territory captured!",
+    stravaImportBody: "Your Strava run conquered a zone.",
   }),
   es: Object.freeze({
     actorFallback: "Un corredor",
@@ -154,6 +161,8 @@ const PUSH_MESSAGES = Object.freeze({
     newFollowerBody: "Toca para ver su perfil.",
     followAcceptedTitle: (name) => `${name} aceptó tu solicitud`,
     followAcceptedBody: "Ya puedes ver sus conquistas.",
+    stravaImportTitle: "¡Territorio capturado!",
+    stravaImportBody: "Tu carrera de Strava ha conquistado una zona.",
   }),
 });
 
@@ -246,13 +255,9 @@ async function notifyRunner(
 // Validaciones en servidor: auth, >=4 puntos, polígono válido, distancia
 // >=500 m, velocidad de correr [2,20] km/h y área mínima.
 
-exports.validateCapture = onCall({ region: REGION }, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Debes estar autenticado.");
-  }
-  const uid = request.auth.uid;
-  const { polygonCoords, distanceMeters, durationSeconds } = request.data ?? {};
-
+// Núcleo de captura de territorio, reutilizable por validateCapture (carrera
+// en la app) y por la importación automática desde Strava (webhook).
+async function claimTerritory({ uid, polygonCoords, distanceMeters, durationSeconds }) {
   if (!Array.isArray(polygonCoords) ||
       polygonCoords.length < MIN_POLYGON_POINTS) {
     return { success: false, reason: "min_points" };
@@ -387,6 +392,19 @@ exports.validateCapture = onCall({ region: REGION }, async (request) => {
   }
 
   return { success: true, areaM2: Math.round(claimArea) };
+}
+
+exports.validateCapture = onCall({ region: REGION }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Debes estar autenticado.");
+  }
+  const { polygonCoords, distanceMeters, durationSeconds } = request.data ?? {};
+  return claimTerritory({
+    uid: request.auth.uid,
+    polygonCoords,
+    distanceMeters,
+    durationSeconds,
+  });
 });
 
 // ── 2. checkExpiredZones (scheduled, 03:00 UTC cada noche) ───────────────────
@@ -616,6 +634,24 @@ exports.remindExpiring = onSchedule(
 // El client_secret NUNCA viaja al cliente: el intercambio code→token se hace
 // aquí, en el servidor, con los secretos de Strava.
 
+// Guarda (privado, solo backend) el refresh token de Strava para poder importar
+// carreras desde el webhook. Clave = athleteId (lo que envía Strava en owner_id).
+async function saveStravaToken(athleteId, uid, refreshToken) {
+  if (!athleteId || !uid || !refreshToken) return;
+  const ref = db.collection("strava_tokens").doc(String(athleteId));
+  const snap = await ref.get();
+  const payload = {
+    uid,
+    athleteId: String(athleteId),
+    refreshToken,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  // Solo fija autoImport al crear el doc; así no revierte una desactivación
+  // manual del usuario en refrescos posteriores.
+  if (!snap.exists) payload.autoImport = true;
+  await ref.set(payload, { merge: true });
+}
+
 exports.exchangeStravaToken = onCall(
   { region: REGION, secrets: [STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET] },
   async (request) => {
@@ -652,12 +688,16 @@ exports.exchangeStravaToken = onCall(
 
     const data    = await res.json();
     const athlete = data.athlete ?? {};
+    const athleteId = String(athlete.id ?? "");
+
+    // Persistir el refresh token para la importación automática (webhook).
+    await saveStravaToken(athleteId, request.auth.uid, data.refresh_token);
 
     return {
       accessToken:  data.access_token,
       refreshToken: data.refresh_token,
       expiresAt:    data.expires_at, // Unix timestamp en segundos
-      athleteId:    String(athlete.id ?? ""),
+      athleteId,
       athleteName:  [athlete.firstname, athlete.lastname].filter(Boolean).join(" "),
     };
   }
@@ -705,6 +745,20 @@ exports.refreshStravaToken = onCall(
     }
 
     const data = await res.json();
+
+    // Rellena/actualiza el token server-side para la importación automática,
+    // también para usuarios que ya tenían Strava conectado (backfill).
+    if (request.auth) {
+      try {
+        const uSnap =
+          await db.collection("users").doc(request.auth.uid).get();
+        const athleteId = uSnap.data()?.stravaId;
+        if (athleteId) {
+          await saveStravaToken(athleteId, request.auth.uid, data.refresh_token);
+        }
+      } catch (_) { /* no bloquea el refresh */ }
+    }
+
     return {
       accessToken:  data.access_token,
       refreshToken: data.refresh_token,
@@ -792,6 +846,9 @@ exports.loginWithStrava = onCall(
         lastActive:      FieldValue.serverTimestamp(),
       });
     }
+
+    // Persistir el refresh token para la importación automática (webhook).
+    await saveStravaToken(athleteId, uid, data.refresh_token);
 
     // Custom token de Firebase con el uid del atleta de Strava
     const firebaseToken = await auth.createCustomToken(uid, { provider: "strava" });
@@ -1803,6 +1860,187 @@ exports.onFollowWritten = onDocumentWritten(
         bodyKey: "followAcceptedBody",
         data: { type: "follow_accepted", runnerId: followeeId },
       });
+    }
+  }
+);
+
+// ── Strava: importación automática de carreras (webhook) ─────────────────────
+//
+// Flujo:
+//  1) Strava valida la suscripción con un GET (hub.challenge).
+//  2) En cada actividad nueva, Strava hace POST con {object_id, owner_id, ...}.
+//     Respondemos 200 al instante y encolamos el evento en Firestore.
+//  3) Un trigger procesa el evento: refresca el token del atleta, lee la
+//     actividad y su trazado GPS, y captura territorio reutilizando
+//     claimTerritory (idempotente por actividad).
+
+async function stravaRefreshAccess(refreshToken) {
+  const res = await fetch(STRAVA_TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: STRAVA_CLIENT_ID.value(),
+      client_secret: STRAVA_CLIENT_SECRET.value(),
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    }),
+  });
+  if (!res.ok) throw new Error(`refresh ${res.status}`);
+  const data = await res.json();
+  return { accessToken: data.access_token, refreshToken: data.refresh_token };
+}
+
+async function stravaApiGet(path, accessToken) {
+  const res = await fetch(`${STRAVA_API_BASE}${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw new Error(`GET ${path} → ${res.status}`);
+  return res.json();
+}
+
+exports.stravaWebhook = onRequest({ region: REGION }, async (req, res) => {
+  // 1) Validación de la suscripción.
+  if (req.method === "GET") {
+    const mode = req.query["hub.mode"];
+    const token = req.query["hub.verify_token"];
+    if (mode === "subscribe" && token === STRAVA_WEBHOOK_VERIFY_TOKEN) {
+      res.status(200).json({ "hub.challenge": req.query["hub.challenge"] });
+    } else {
+      res.status(403).send("forbidden");
+    }
+    return;
+  }
+
+  // 2) Evento de actividad → responder rápido y encolar.
+  if (req.method === "POST") {
+    const body = req.body ?? {};
+    if (body.object_type === "activity" &&
+        (body.aspect_type === "create" || body.aspect_type === "update")) {
+      const eventId = `${body.object_id}_${body.aspect_type}`;
+      try {
+        await db.collection("strava_activity_events").doc(eventId).set({
+          activityId: String(body.object_id),
+          athleteId: String(body.owner_id),
+          aspectType: body.aspect_type,
+          receivedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+      } catch (err) {
+        console.warn("stravaWebhook: enqueue falló", err.message);
+      }
+    }
+    res.status(200).send("ok");
+    return;
+  }
+
+  res.status(405).send("method not allowed");
+});
+
+exports.importStravaActivity = onDocumentCreated(
+  {
+    region: REGION,
+    document: "strava_activity_events/{eventId}",
+    secrets: [STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET],
+  },
+  async (event) => {
+    const data = event.data?.data() ?? {};
+    const activityId = data.activityId;
+    const athleteId = data.athleteId;
+    if (!activityId || !athleteId) return;
+
+    // Idempotencia: no importar dos veces la misma actividad.
+    const importRef = db.collection("strava_imports").doc(String(activityId));
+    if ((await importRef.get()).exists) return;
+
+    // Usuario + token guardados al conectar Strava.
+    const tokenSnap =
+      await db.collection("strava_tokens").doc(String(athleteId)).get();
+    const tok = tokenSnap.data();
+    if (!tok || !tok.refreshToken || tok.autoImport === false) return;
+    const uid = tok.uid;
+
+    // Refrescar access token (Strava rota el refresh: lo guardamos si cambia).
+    let access;
+    try {
+      const refreshed = await stravaRefreshAccess(tok.refreshToken);
+      access = refreshed.accessToken;
+      if (refreshed.refreshToken &&
+          refreshed.refreshToken !== tok.refreshToken) {
+        await tokenSnap.ref.update({ refreshToken: refreshed.refreshToken });
+      }
+    } catch (err) {
+      console.warn("importStravaActivity: refresh falló", err.message);
+      return;
+    }
+
+    // Detalle de la actividad: solo carreras.
+    let activity;
+    try {
+      activity = await stravaApiGet(`/activities/${activityId}`, access);
+    } catch (err) {
+      console.warn("importStravaActivity: actividad no legible", err.message);
+      return;
+    }
+    const sport = String(activity.sport_type ?? activity.type ?? "");
+    if (!/run/i.test(sport)) {
+      await importRef.set({
+        uid, activityId: String(activityId), skipped: "not_a_run",
+        importedAt: FieldValue.serverTimestamp(),
+      });
+      return;
+    }
+
+    // Trazado GPS.
+    let latlng;
+    try {
+      const streams = await stravaApiGet(
+        `/activities/${activityId}/streams?keys=latlng&key_by_type=true`,
+        access);
+      latlng = streams && streams.latlng ? streams.latlng.data : null;
+    } catch (err) {
+      console.warn("importStravaActivity: sin stream", err.message);
+    }
+    if (!Array.isArray(latlng) || latlng.length < MIN_POLYGON_POINTS) {
+      await importRef.set({
+        uid, activityId: String(activityId), skipped: "no_track",
+        importedAt: FieldValue.serverTimestamp(),
+      });
+      return;
+    }
+
+    const polygonCoords = latlng.map((p) => ({ lat: p[0], lng: p[1] }));
+    const distanceMeters = Number(activity.distance) || 0;
+    const durationSeconds =
+      Number(activity.moving_time) || Number(activity.elapsed_time) || 0;
+
+    let result;
+    try {
+      result = await claimTerritory({
+        uid, polygonCoords, distanceMeters, durationSeconds,
+      });
+    } catch (err) {
+      console.warn("importStravaActivity: captura falló", err.message);
+      result = { success: false, reason: "error" };
+    }
+
+    await importRef.set({
+      uid,
+      activityId: String(activityId),
+      success: result.success === true,
+      reason: result.reason ?? null,
+      areaM2: result.areaM2 ?? 0,
+      importedAt: FieldValue.serverTimestamp(),
+    });
+
+    // Avisar al usuario si ha capturado territorio.
+    if (result.success && uid) {
+      const userSnap = await db.collection("users").doc(uid).get();
+      const userData = userSnap.data() ?? {};
+      await sendFcm(
+        userData.fcmToken,
+        pushMessage(userData, "stravaImportTitle"),
+        pushMessage(userData, "stravaImportBody"),
+        { type: "zone_captured" },
+      );
     }
   }
 );
