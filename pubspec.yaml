@@ -2,7 +2,7 @@ name: runrace
 description: Conquista zonas corriendo. Compite, captura, domina.
 publish_to: 'none'
 
-version: 1.0.32+41
+version: 1.0.33+42
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
