@@ -169,6 +169,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get startRunning => 'Empezar a correr';
 
   @override
+  String get locationDisclosureTitle => 'Ubicación en segundo plano';
+
+  @override
+  String get locationDisclosureBody =>
+      'Trazos recopila datos de ubicación para trazar tu ruta y capturar zonas mientras corres, incluso con la app cerrada o sin usarla (con la pantalla bloqueada). La ubicación solo se usa durante una carrera activa y nunca se comparte con fines publicitarios.';
+
+  @override
+  String get locationDisclosureAllow => 'Permitir';
+
+  @override
+  String get locationDisclosureDeny => 'Ahora no';
+
+  @override
   String errorWithDetails(String details) {
     return 'Error: $details';
   }

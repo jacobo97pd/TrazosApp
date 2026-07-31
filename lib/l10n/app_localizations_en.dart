@@ -167,6 +167,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startRunning => 'Start running';
 
   @override
+  String get locationDisclosureTitle => 'Location in the background';
+
+  @override
+  String get locationDisclosureBody =>
+      'Trazos collects location data to trace your route and capture zones while you run — even when the app is closed or not in use (with the screen locked). Location is only used during an active run and is never shared for advertising.';
+
+  @override
+  String get locationDisclosureAllow => 'Allow';
+
+  @override
+  String get locationDisclosureDeny => 'Not now';
+
+  @override
   String errorWithDetails(String details) {
     return 'Error: $details';
   }

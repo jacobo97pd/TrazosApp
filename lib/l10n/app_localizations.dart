@@ -380,6 +380,30 @@ abstract class AppLocalizations {
   /// **'Start running'**
   String get startRunning;
 
+  /// No description provided for @locationDisclosureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location in the background'**
+  String get locationDisclosureTitle;
+
+  /// No description provided for @locationDisclosureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Trazos collects location data to trace your route and capture zones while you run — even when the app is closed or not in use (with the screen locked). Location is only used during an active run and is never shared for advertising.'**
+  String get locationDisclosureBody;
+
+  /// No description provided for @locationDisclosureAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get locationDisclosureAllow;
+
+  /// No description provided for @locationDisclosureDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get locationDisclosureDeny;
+
   /// No description provided for @errorWithDetails.
   ///
   /// In en, this message translates to:

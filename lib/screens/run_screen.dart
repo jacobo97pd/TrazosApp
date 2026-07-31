@@ -13,6 +13,7 @@ import '../providers/zones_provider.dart';
 import 'create_post_sheet.dart';
 import '../services/zone_capture_service.dart';
 import '../widgets/adaptive_map.dart';
+import '../widgets/location_disclosure.dart';
 
 class RunScreen extends ConsumerStatefulWidget {
   const RunScreen({super.key});
@@ -29,8 +30,16 @@ class _RunScreenState extends ConsumerState<RunScreen> {
   void initState() {
     super.initState();
     _confetti = ConfettiController(duration: const Duration(seconds: 3));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      // Prominent Disclosure (Google Play): avisa del uso de ubicación en
+      // segundo plano ANTES de pedir el permiso. Si lo rechaza, no corre.
+      final accepted = await ensureLocationDisclosure(context);
+      if (!mounted) return;
+      if (!accepted) {
+        context.go(AppRoutes.map);
+        return;
+      }
       final l = AppLocalizations.of(context);
       ref.read(runProvider.notifier).startRun(
             notificationTitle: l.runForegroundNotificationTitle,

@@ -61,6 +61,10 @@
   "skip": "Skip",
   "view": "View",
   "startRunning": "Start running",
+  "locationDisclosureTitle": "Location in the background",
+  "locationDisclosureBody": "Trazos collects location data to trace your route and capture zones while you run — even when the app is closed or not in use (with the screen locked). Location is only used during an active run and is never shared for advertising.",
+  "locationDisclosureAllow": "Allow",
+  "locationDisclosureDeny": "Not now",
   "errorWithDetails": "Error: {details}",
   "@errorWithDetails": {
     "placeholders": { "details": { "type": "String" } }
