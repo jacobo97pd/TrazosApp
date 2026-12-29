@@ -133,8 +133,8 @@ img {
 }
 
 .brand img {
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px var(--line);
+  display: block;
+  height: auto;
 }
 
 .nav-menu {

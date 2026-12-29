@@ -6,18 +6,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_formatters.dart';
-import '../l10n/progression_localizations.dart';
 import '../l10n/strava_localizations.dart';
 import '../progression/achievement_engine.dart';
 import '../progression/progression_providers.dart';
 import '../progression/runner_level_calculator.dart';
 import '../progression/runner_progress.dart';
 import '../progression/runner_star_calculator.dart';
+import '../widgets/medalla.dart';
 import '../widgets/star_rating.dart';
+import '../widgets/trazo.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
 import '../services/strava_service.dart';
@@ -50,9 +52,9 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
       body: userAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent)),
-        error: (e, _) => Center(child: Text(l.errorWithDetails(e.toString()))),
+        loading: () => const TrazoCargando(),
+        error: (e, _) => EstadoVacioCentrado(
+            child: EstadoVacio(titulo: l.errorWithDetails(e.toString()))),
         data: (user) => user != null
             ? _ProfileContent(user: user)
             : Center(child: Text(l.profileNoUserData)),
@@ -66,7 +68,6 @@ class ProfileScreen extends ConsumerWidget {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
         title: Text(l.profileSignOutDialogTitle),
         content: Text(l.profileSignOutDialogBody),
         actions: [
@@ -88,128 +89,104 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class _ProfileContent extends StatelessWidget {
+class _ProfileContent extends ConsumerWidget {
   const _ProfileContent({required this.user});
   final UserModel user;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
-      children: [
-        // ── Header ────────────────────────────────────────────────────────
-        _ProfileHero(user: user),
-        const SizedBox(height: 18),
-        const _SocialSection(),
-        const SizedBox(height: 26),
-        _ProfileSectionTitle(
-          icon: Icons.auto_graph_rounded,
-          title: l.profileProgressTitle,
-        ),
-        const SizedBox(height: 10),
-        const _ProgressionSection(),
-        const SizedBox(height: 26),
-        _ProfileSectionTitle(
-          icon: Icons.insights_rounded,
-          title: l.profileStatsTitle,
-        ),
-        const SizedBox(height: 10),
+    final progress =
+        ref.watch(runnerProgressProvider).valueOrNull ?? const RunnerProgress();
+    final medallas = const AchievementEngine().evaluate(
+      ref.watch(runnerStatsProvider),
+      unlockedAt: progress.achievementUnlockDates,
+    );
+    final conseguidas = medallas.where((s) => s.unlocked).length;
 
-        // ── Stats ─────────────────────────────────────────────────────────
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+          16, 4, 16, MediaQuery.paddingOf(context).bottom + 24),
+      children: [
+        _ProfileHero(user: user),
+        const SizedBox(height: 20),
+        _Nivel(xp: progress.totalXp),
+        const SizedBox(height: 24),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-                child: _StatCard(
-              label: l.profileZonesStatLabel,
-              value: formatLocalizedNumber(l, user.capturedZones.length),
-              color: AppColors.accent,
-              icon: Icons.flag_rounded,
-            )),
-            const SizedBox(width: 8),
+              child: Dato(
+                valor: localizedArea(l, user.totalAreaM2),
+                etiqueta: l.runnerProfileTerritoryStatLabel,
+                color: AppColors.accent,
+              ),
+            ),
+            const SizedBox(width: 14),
             Expanded(
-                child: _StatCard(
-              label: l.profileTotalKilometersStatLabel,
-              value: formatLocalizedNumber(l, user.totalKm),
-              color: AppColors.cyan,
-              icon: Icons.route_rounded,
-            )),
-            const SizedBox(width: 8),
+              child: Dato(
+                valor: formatLocalizedNumber(l, user.capturedZones.length),
+                etiqueta: l.profileZonesStatLabel,
+              ),
+            ),
+            const SizedBox(width: 14),
             Expanded(
-                child: _StatCard(
-              label: l.profileLevelStatLabel,
-              value: '${user.level}',
-              color: AppColors.gold,
-              icon: Icons.star_rounded,
-            )),
+              child: Dato(
+                valor: formatLocalizedNumber(l, user.totalKm),
+                etiqueta: l.profileTotalKilometersStatLabel,
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 26),
-        _ProfileSectionTitle(
-          icon: Icons.dashboard_customize_outlined,
-          title: l.profileSpaceTitle,
-        ),
-        const SizedBox(height: 10),
-        _ProfileDestinationCard(
-          icon: Icons.landscape_outlined,
-          title: l.profileMyConquestsTitle,
-          subtitle: l.profileMyConquestsSubtitle,
-          onTap: () => context.push(AppRoutes.myConquests),
-        ),
-        const SizedBox(height: 12),
-        _ProfileDestinationCard(
-          icon: Icons.person_off_outlined,
-          title: l.blockedRunnersTitle,
-          subtitle: l.profileBlockedRunnersSubtitle,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const BlockedRunnersScreen(),
-            ),
+        const SizedBox(height: 30),
+        TituloSeccion(
+          '${l.medalsTitle}  $conseguidas/${medallas.length}',
+          accion: TextButton(
+            onPressed: conToque(() => mostrarMedallas(context, medallas)),
+            child: Text(l.seeAllAction),
           ),
         ),
+        RejillaMedallas(estados: medallas, maximo: 8),
+        const SizedBox(height: 30),
+        const _SocialSection(),
         const SizedBox(height: 26),
-
-        // ── Strava ────────────────────────────────────────────────────────
-        _ProfileSectionTitle(
-          icon: Icons.hub_outlined,
-          title: l.profileServicesTitle,
-        ),
-        const SizedBox(height: 10),
-        _StravaCard(user: user),
-        const SizedBox(height: 26),
-
-        // ── Historial de carreras TODO ─────────────────────────────────────
-        _ProfileSectionTitle(
-          icon: Icons.history_rounded,
-          title: l.profileRecentRunsTitle,
-        ),
-        const SizedBox(height: 10),
-        // TODO: StreamBuilder de runs/{runId} filtrado por userId
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+        TituloSeccion(l.profileSpaceTitle),
+        Panel(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
             children: [
-              const Icon(
-                Icons.route_outlined,
-                color: AppColors.textSecondary,
+              _Destino(
+                icon: Icons.emoji_events_outlined,
+                title: l.profileChallengesAction,
+                onTap: () => context.push(AppRoutes.challenges),
               ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  l.profileRunHistoryComingSoon,
-                  style: AppTextStyles.caption,
-                  textAlign: TextAlign.center,
+              _Destino(
+                icon: Icons.directions_walk_rounded,
+                title: l.profileShoesAction,
+                onTap: () => context.push(AppRoutes.shoes),
+              ),
+              _Destino(
+                icon: Icons.landscape_outlined,
+                title: l.profileMyConquestsTitle,
+                subtitle: l.profileMyConquestsSubtitle,
+                onTap: () => context.push(AppRoutes.myConquests),
+              ),
+              _Destino(
+                icon: Icons.person_off_outlined,
+                title: l.blockedRunnersTitle,
+                subtitle: l.profileBlockedRunnersSubtitle,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BlockedRunnersScreen(),
+                  ),
                 ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 26),
+        TituloSeccion(l.profileServicesTitle),
+        _StravaCard(user: user),
       ],
     );
   }
@@ -223,105 +200,69 @@ class _ProfileHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final displayName = localizedRunnerName(l, user.displayName);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.accent.withValues(alpha: 0.15),
-            AppColors.surface,
-            AppColors.surface,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Row(
+      children: [
+        _ProfileAvatar(user: user),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            localizedRunnerName(l, user.displayName),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.displayLarge.copyWith(fontSize: 38),
+          ),
         ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: AppColors.accent.withValues(alpha: 0.24),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x3D000000),
-            blurRadius: 26,
-            offset: Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -34,
-            top: -48,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accent.withValues(alpha: 0.07),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                _ProfileAvatar(user: user),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        displayName,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.headlineLarge.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        user.email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption,
-                      ),
-                      const SizedBox(height: 9),
-                      _LevelBadge(level: user.level),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-class _ProfileSectionTitle extends StatelessWidget {
-  const _ProfileSectionTitle({required this.icon, required this.title});
-
-  final IconData icon;
-  final String title;
+/// Nivel con el cerco como medidor de XP: al cerrarse, subes.
+class _Nivel extends StatelessWidget {
+  const _Nivel({required this.xp});
+  final int xp;
 
   @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Icon(icon, size: 18, color: AppColors.accent),
-          const SizedBox(width: 8),
-          Text(
-            title.toUpperCase(),
-            style: AppTextStyles.labelMedium.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.15,
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final lvl = const RunnerLevelCalculator().fromTotalXp(xp);
+    final star = const RunnerStarCalculator().forLevel(lvl.level);
+    return Panel(
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            TrazoLoop(
+              progreso: lvl.progress,
+              size: 104,
+              child: ExcludeSemantics(
+                child: Text('${lvl.level}',
+                    textScaler: TextScaler.noScaling,
+                    style: AppTextStyles.cifra(46)),
+              ),
             ),
-          ),
-        ],
-      );
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.runnerLevel(lvl.level),
+                      style: AppTextStyles.headlineLarge),
+                  Text(_localizedRunnerTier(l, star.stars),
+                      style: AppTextStyles.titleMedium
+                          .copyWith(color: AppColors.textSecondary)),
+                  const SizedBox(height: 8),
+                  StarRating(stars: star.stars, size: 24),
+                  const SizedBox(height: 8),
+                  Text(l.profileXpProgress(lvl.xpIntoLevel, lvl.xpForLevel),
+                      style: AppTextStyles.caption),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 // Contadores de seguidores/seguidos + acceso a solicitudes pendientes.
@@ -338,159 +279,54 @@ class _SocialSection extends ConsumerWidget {
     final pending =
         ref.watch(myPendingRequestsProvider).valueOrNull ?? const [];
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TituloSeccion(l.profileCommunityTitle),
+        Panel(
+          padding: EdgeInsets.zero,
+          child: Column(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColors.cyan.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.people_alt_rounded,
-                  color: AppColors.cyan,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              IntrinsicHeight(
+                child: Row(
                   children: [
-                    Text(
-                      l.profileCommunityTitle,
-                      style: AppTextStyles.titleLarge,
+                    Expanded(
+                      child: _CountButton(
+                        value: followers,
+                        label: l.followersLabel,
+                        onTap: () => context.push('${AppRoutes.follows}/$uid'),
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l.profileCommunitySubtitle,
-                      style: AppTextStyles.caption.copyWith(height: 1.35),
+                    const VerticalDivider(indent: 14, endIndent: 14),
+                    Expanded(
+                      child: _CountButton(
+                        value: following,
+                        label: l.followingLabel,
+                        onTap: () => context
+                            .push('${AppRoutes.follows}/$uid?tab=following'),
+                      ),
                     ),
                   ],
                 ),
               ),
               if (pending.isNotEmpty)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    formatLocalizedNumber(l, pending.length),
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: AppColors.onAccent,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                _Destino(
+                  icon: Icons.person_add_alt_1_outlined,
+                  title: l.followRequestsTitle,
+                  subtitle: l.profilePendingFollowRequests(pending.length),
+                  destacado: true,
+                  onTap: () => context.push(AppRoutes.followRequests),
                 ),
+              _Destino(
+                icon: Icons.search_rounded,
+                title: l.profileFindPeopleAction,
+                onTap: () =>
+                    context.push('${AppRoutes.corredores}?focus=search'),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Material(
-            color: AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(15),
-            child: InkWell(
-              onTap: () => context.push('${AppRoutes.corredores}?focus=search'),
-              borderRadius: BorderRadius.circular(15),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
-                    color: AppColors.accent.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.accent,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l.profileFindPeopleAction,
-                        style: AppTextStyles.bodyLarge.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 19,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.background.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _CountButton(
-                    value: followers,
-                    label: l.followersLabel,
-                    onTap: () => context.push('${AppRoutes.follows}/$uid'),
-                  ),
-                ),
-                Container(width: 1, height: 34, color: AppColors.border),
-                Expanded(
-                  child: _CountButton(
-                    value: following,
-                    label: l.followingLabel,
-                    onTap: () =>
-                        context.push('${AppRoutes.follows}/$uid?tab=following'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (pending.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            ListTile(
-              dense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-              onTap: () => context.push(AppRoutes.followRequests),
-              leading: const Icon(
-                Icons.person_add_alt_1_outlined,
-                color: AppColors.accent,
-              ),
-              title: Text(
-                l.followRequestsTitle,
-                style: AppTextStyles.titleMedium,
-              ),
-              subtitle: Text(
-                l.profilePendingFollowRequests(pending.length),
-                style: AppTextStyles.caption,
-              ),
-              trailing: const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -506,89 +342,45 @@ class _CountButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      onTap: conToque(onTap),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Column(
-          children: [
-            Text(
-                value == null
-                    ? l.countUnavailable
-                    : formatLocalizedNumber(l, value!),
-                style: AppTextStyles.titleLarge),
-            const SizedBox(height: 2),
-            Text(label, style: AppTextStyles.caption),
-          ],
+        padding: const EdgeInsets.all(16),
+        child: Dato(
+          valor: value == null
+              ? l.countUnavailable
+              : formatLocalizedNumber(l, value!),
+          etiqueta: label,
+          tamano: 30,
         ),
       ),
     );
   }
 }
 
-class _ProfileDestinationCard extends StatelessWidget {
-  const _ProfileDestinationCard({
+class _Destino extends StatelessWidget {
+  const _Destino({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.onTap,
+    this.subtitle,
+    this.destacado = false,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
+  final bool destacado;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.accent.withValues(alpha: 0.22),
-                        AppColors.accent.withValues(alpha: 0.08),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: AppColors.accent),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: AppTextStyles.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: AppTextStyles.caption),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                ),
-              ],
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => ListTile(
+        minTileHeight: 58,
+        leading: Icon(icon,
+            color: destacado ? AppColors.accent : AppColors.textPrimary),
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: conToque(onTap),
       );
 }
 
@@ -603,7 +395,7 @@ class _ProfileAvatar extends ConsumerStatefulWidget {
 }
 
 class _ProfileAvatarState extends ConsumerState<_ProfileAvatar> {
-  static const double _size = 82;
+  static const double _size = 88;
   bool _uploading = false;
 
   Future<void> _pickAndUpload() async {
@@ -648,10 +440,6 @@ class _ProfileAvatarState extends ConsumerState<_ProfileAvatar> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final url = widget.user.photoUrl;
-    final initial = widget.user.displayName.isNotEmpty
-        ? widget.user.displayName[0].toUpperCase()
-        : '?';
 
     return Semantics(
       button: true,
@@ -663,25 +451,10 @@ class _ProfileAvatarState extends ConsumerState<_ProfileAvatar> {
         onTap: _pickAndUpload,
         child: Stack(
           children: [
-            Container(
-              width: _size,
-              height: _size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accent.withValues(alpha: 0.15),
-                border: Border.all(color: AppColors.border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: (url != null && url.isNotEmpty)
-                  ? Image.network(
-                      url,
-                      fit: BoxFit.cover,
-                      // En web, usa un <img> HTML si el fetch con CORS falla
-                      // (Firebase Storage / Strava no envían cabeceras CORS).
-                      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                      errorBuilder: (_, __, ___) => _initial(initial),
-                    )
-                  : _initial(initial),
+            AvatarTrazos(
+              nombre: widget.user.displayName,
+              foto: widget.user.photoUrl,
+              size: _size,
             ),
 
             // Indicador de subida
@@ -715,92 +488,11 @@ class _ProfileAvatarState extends ConsumerState<_ProfileAvatar> {
                   border: Border.all(color: AppColors.background, width: 2),
                 ),
                 child: const Icon(Icons.camera_alt_rounded,
-                    size: 13, color: AppColors.onAccent),
+                    size: 15, color: AppColors.onAccent),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _initial(String initial) => Center(
-        child: Text(
-          initial,
-          style: AppTextStyles.displayMedium.copyWith(color: AppColors.accent),
-        ),
-      );
-}
-
-class _LevelBadge extends StatelessWidget {
-  const _LevelBadge({required this.level});
-  final int level;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        gradient: AppColors.gradientGold,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        l.runnerLevel(level),
-        style: AppTextStyles.labelMedium.copyWith(
-          color: AppColors.background,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.icon,
-  });
-  final String label;
-  final String value;
-  final Color color;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(icon, color: color, size: 19),
-          ),
-          const SizedBox(height: 8),
-          Text(value,
-              style: AppTextStyles.statNumber
-                  .copyWith(color: color, fontSize: 24)),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.statLabel.copyWith(fontSize: 9.5),
-          ),
-        ],
       ),
     );
   }
@@ -871,18 +563,8 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final user = widget.user;
-    const stravaOrange = Color(0xFFFC4C02);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: user.isStravaConnected
-              ? stravaOrange.withValues(alpha: 0.5)
-              : AppColors.border,
-        ),
-      ),
+    const stravaOrange = AppColors.strava;
+    return Panel(
       child: Row(
         children: [
           Icon(Icons.directions_run_rounded,
@@ -926,154 +608,6 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-// ── Progresión (nivel, estrellas, XP, logros, acceso a Retos) ─────────────────
-class _ProgressionSection extends ConsumerWidget {
-  const _ProgressionSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final progress =
-        ref.watch(runnerProgressProvider).valueOrNull ?? const RunnerProgress();
-    final stats = ref.watch(runnerStatsProvider);
-    const levelCalc = RunnerLevelCalculator();
-    const starCalc = RunnerStarCalculator();
-    final lvl = levelCalc.fromTotalXp(progress.totalXp);
-    final star = starCalc.forLevel(lvl.level);
-
-    final statuses = const AchievementEngine()
-        .evaluate(stats, unlockedAt: progress.achievementUnlockDates);
-    final unlocked = statuses.where((s) => s.unlocked).length;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.surfaceAlt.withValues(alpha: 0.95),
-            AppColors.surface,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.accent.withValues(alpha: 0.18),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(l.runnerLevel(lvl.level), style: AppTextStyles.titleLarge),
-              const SizedBox(width: 10),
-              StarRating(stars: star.stars, size: 18),
-              const Spacer(),
-              Text(_localizedRunnerTier(l, star.stars),
-                  style: AppTextStyles.caption),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: lvl.progress,
-              backgroundColor: AppColors.border,
-              valueColor: const AlwaysStoppedAnimation(AppColors.accent),
-              minHeight: 6,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(l.profileXpProgress(lvl.xpIntoLevel, lvl.xpForLevel),
-              style: AppTextStyles.caption),
-          const SizedBox(height: 14),
-          // Logros (icono en oro si desbloqueado).
-          Text(l.profileAchievementsProgress(unlocked, statuses.length),
-              style: AppTextStyles.labelMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in statuses)
-                _AchievementIcon(
-                  id: s.achievement.id,
-                  icon: s.achievement.icon,
-                  unlocked: s.unlocked,
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final challenges = OutlinedButton.icon(
-                onPressed: () => context.push(AppRoutes.challenges),
-                icon: const Icon(Icons.emoji_events_outlined, size: 18),
-                label: Text(l.profileChallengesAction),
-              );
-              final shoes = OutlinedButton.icon(
-                onPressed: () => context.push(AppRoutes.shoes),
-                icon: const Icon(Icons.directions_walk_rounded, size: 18),
-                label: Text(l.profileShoesAction),
-              );
-
-              if (constraints.maxWidth < 300) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    challenges,
-                    const SizedBox(height: 10),
-                    shoes,
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(child: challenges),
-                  const SizedBox(width: 10),
-                  Expanded(child: shoes),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AchievementIcon extends StatelessWidget {
-  const _AchievementIcon({
-    required this.id,
-    required this.icon,
-    required this.unlocked,
-  });
-
-  final String id;
-  final IconData icon;
-  final bool unlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final name = localizedAchievementName(l, id);
-    final description = localizedAchievementDescription(l, id);
-    return Tooltip(
-      message: '$name\n$description',
-      child: SizedBox(
-        width: 36,
-        height: 36,
-        child: Icon(
-          icon,
-          size: 22,
-          color: unlocked ? AppColors.gold : AppColors.border,
-        ),
       ),
     );
   }

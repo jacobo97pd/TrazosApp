@@ -7,6 +7,7 @@ import '../conquest/conquest_feed_providers.dart';
 import '../conquest/conquest_interaction.dart';
 import '../conquest/conquest_interaction_providers.dart';
 import '../conquest/conquest_providers.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
@@ -17,6 +18,7 @@ import '../services/analytics_service.dart';
 import '../widgets/conquest_comments_sheet.dart';
 import '../widgets/conquest_post_card.dart';
 import '../widgets/conquest_report_sheet.dart';
+import '../widgets/trazo.dart';
 
 class ConquestDetailScreen extends ConsumerStatefulWidget {
   const ConquestDetailScreen({super.key, required this.postId});
@@ -58,6 +60,7 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
   ) async {
     final l = AppLocalizations.of(context);
     if (_reactionBusy) return;
+    Haptica.seleccion();
     setState(() => _reactionBusy = true);
     try {
       final result = await ref
@@ -98,6 +101,7 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
     final authorName = localizedRunnerName(l, item.author.displayName);
     final action = await showModalBottomSheet<_PostAction>(
       context: context,
+      useRootNavigator: true,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -202,9 +206,7 @@ class _ConquestDetailScreenState extends ConsumerState<ConquestDetailScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(l.conquestTitle)),
       body: detail.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
-        ),
+        loading: () => const TrazoCargando(),
         error: (_, __) => _Unavailable(
           onRetry: () => ref.invalidate(conquestDetailProvider(widget.postId)),
         ),
@@ -260,27 +262,10 @@ class _Unavailable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.visibility_off_outlined,
-              size: 48,
-              color: AppColors.textDisabled,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l.conquestUnavailable,
-              style: AppTextStyles.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
-          ],
-        ),
+    return EstadoVacioCentrado(
+      child: EstadoVacio(
+        titulo: l.conquestUnavailable,
+        accion: OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
       ),
     );
   }

@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../social/social_providers.dart';
+import '../widgets/trazo.dart';
 
 // Páginas legales (Firebase Hosting).
 const _kTermsUrl = 'https://trazos-database.web.app/terms.html';
@@ -56,7 +58,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
         title: Text(l.settingsClearCacheDialogTitle),
         content: Text(l.settingsClearCacheDialogBody),
         actions: [
@@ -98,7 +99,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(l.settingsTitle)),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
         children: [
           if (email != null && email.isNotEmpty) ...[
             _SectionHeader(l.settingsAccountSection),
@@ -160,15 +162,16 @@ class _PrivateAccountTile extends ConsumerWidget {
     return SwitchListTile(
       secondary: const Icon(Icons.lock_outline_rounded,
           color: AppColors.textSecondary),
-      title:
-          Text(l.settingsPrivateAccountTitle, style: AppTextStyles.bodyLarge),
+      title: Text(l.settingsPrivateAccountTitle),
       subtitle: Text(
         l.settingsPrivateAccountSubtitle,
         style: AppTextStyles.caption,
       ),
-      activeThumbColor: AppColors.accent,
       value: isPrivate,
-      onChanged: (v) => ref.read(connectionControllerProvider).setPrivate(v),
+      onChanged: (v) {
+        Haptica.seleccion();
+        ref.read(connectionControllerProvider).setPrivate(v);
+      },
     );
   }
 }
@@ -178,16 +181,10 @@ class _SectionHeader extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-      child: Text(title.toUpperCase(),
-          style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textSecondary,
-            letterSpacing: 1.2,
-          )),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+        child: TituloSeccion(title),
+      );
 }
 
 class _SettingsTile extends StatelessWidget {
@@ -209,7 +206,8 @@ class _SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon, color: AppColors.textSecondary),
-      title: Text(title, style: AppTextStyles.bodyLarge),
+      minTileHeight: 58,
+      title: Text(title),
       subtitle: subtitle != null
           ? Text(subtitle!, style: AppTextStyles.caption)
           : null,

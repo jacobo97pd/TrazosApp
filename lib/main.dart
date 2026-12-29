@@ -38,7 +38,7 @@ Future<void> main() async {
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFF0A0A0F),
+      systemNavigationBarColor: AppColors.background,
     ),
   );
 
@@ -92,10 +92,13 @@ class TrazosApp extends ConsumerWidget {
             languageCode: Localizations.localeOf(context).languageCode,
           );
         }
-        // Escala de texto fija — evita que ajustes de accesibilidad rompan el layout
+        // Respeta el tamaño de texto del sistema hasta 1,3x, que es lo que las
+        // pantallas aguantan sin cortar nada (ver test/visual).
         return MediaQuery(
-          data:
-              MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+          data: MediaQuery.of(context).copyWith(
+            textScaler:
+                MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+          ),
           child: child ?? const SizedBox.shrink(),
         );
       },

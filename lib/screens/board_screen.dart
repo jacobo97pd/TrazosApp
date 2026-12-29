@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/haptics.dart';
 import '../core/router.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
@@ -11,6 +12,7 @@ import '../providers/announcements_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 import '../widgets/event_card.dart';
+import '../widgets/trazo.dart';
 import 'conquest_feed_view.dart';
 
 class BoardScreen extends StatefulWidget {
@@ -25,220 +27,27 @@ class _BoardScreenState extends State<BoardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          const _CommunityHeader(),
-          const SizedBox(height: 14),
-          _SegmentedToggle(
-            index: _tab,
-            onChanged: (i) => setState(() => _tab = i),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _tab == 0 ? const ConquestFeedView() : const _TablonBoard(),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Cabecera con foto ────────────────────────────────────────────────────────
-class _CommunityHeader extends StatelessWidget {
-  const _CommunityHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final topPad = MediaQuery.of(context).padding.top;
-    final height = 150.0 + topPad;
-
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/comunidad-fondo-localized.png',
-            fit: BoxFit.cover,
-            alignment: Alignment.centerRight,
-            errorBuilder: (_, __, ___) => const ColoredBox(
-              color: AppColors.surface,
-            ),
-          ),
-          // Oscurecido a la izquierda (texto) y fundido inferior con el fondo.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.background,
-                  Color(0x66000000),
-                  Color(0x00000000)
-                ],
-                stops: [0.0, 0.55, 1.0],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
+      appBar: AppBar(title: Text(l.communityTitle)),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: PestanasTrazo(
+                textos: [l.communityConquestsTab, l.communityBoardTab],
+                activa: _tab,
+                onCambio: (i) => setState(() => _tab = i),
               ),
             ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0x00000000), AppColors.background],
-                stops: [0.55, 1.0],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
+            Expanded(
+              child:
+                  _tab == 0 ? const ConquestFeedView() : const _TablonBoard(),
             ),
-          ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 18,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l.communityTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w900,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l.communityTagline,
-                  style: AppTextStyles.bodyMedium
-                      .copyWith(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Toggle Conquistas / Tablón (activo en rosa) ──────────────────────────────
-class _SegmentedToggle extends StatelessWidget {
-  const _SegmentedToggle({required this.index, required this.onChanged});
-
-  final int index;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(4),
-      height: 56,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceAlt,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          _segment(0, l.communityConquestsTab, Icons.flag_outlined),
-          _segment(1, l.communityBoardTab, Icons.chat_bubble_outline_rounded),
-        ],
-      ),
-    );
-  }
-
-  Widget _segment(int i, String label, IconData icon) {
-    final selected = index == i;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => onChanged(i),
-            borderRadius: BorderRadius.circular(14),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              decoration: BoxDecoration(
-                gradient: selected ? AppColors.gradientAccent : null,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected
-                      ? Colors.white.withValues(alpha: 0.16)
-                      : Colors.transparent,
-                ),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: AppColors.accent.withValues(alpha: 0.22),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.onAccent.withValues(alpha: 0.10)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 18,
-                      color: selected
-                          ? AppColors.onAccent
-                          : AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      style: TextStyle(
-                        color: selected
-                            ? AppColors.onAccent
-                            : AppColors.textSecondary,
-                        fontWeight:
-                            selected ? FontWeight.w800 : FontWeight.w600,
-                        fontSize: 14,
-                        letterSpacing: selected ? 0.1 : 0,
-                      ),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          ],
         ),
       ),
     );
@@ -299,7 +108,8 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
     final uid = ref.watch(authStateProvider).valueOrNull?.uid;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+      padding: EdgeInsets.fromLTRB(
+          16, 18, 16, MediaQuery.paddingOf(context).bottom + 24),
       children: [
         // Cabecera de sección + filtro.
         Row(
@@ -309,16 +119,8 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        l.communityOpenEvents,
-                        style: AppTextStyles.headlineMedium,
-                      ),
-                      const SizedBox(width: 6),
-                      const Text('🔥', style: TextStyle(fontSize: 18)),
-                    ],
-                  ),
+                  Text(l.communityOpenEvents,
+                      style: AppTextStyles.headlineLarge),
                   Text(
                     l.communityOpenEventsSubtitle,
                     style: AppTextStyles.caption,
@@ -337,15 +139,11 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
         eventsAsync.when(
           loading: () => const Padding(
             padding: EdgeInsets.only(top: 40),
-            child: Center(
-                child: CircularProgressIndicator(color: AppColors.accent)),
+            child: TrazoCargando(),
           ),
           error: (e, _) => Padding(
             padding: const EdgeInsets.only(top: 30),
-            child: Center(
-              child: Text(l.communityEventsLoadError,
-                  style: AppTextStyles.caption),
-            ),
+            child: EstadoVacio(titulo: l.communityEventsLoadError),
           ),
           data: (events) {
             final filtered = _apply(events, uid);
@@ -366,21 +164,15 @@ class _TablonBoardState extends ConsumerState<_TablonBoard> {
         ),
 
         const SizedBox(height: 4),
-        Center(
-          child: ElevatedButton.icon(
-            onPressed: _createEvent,
-            icon: const Icon(Icons.add_rounded),
-            label: Text(l.communityCreateEvent),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-            ),
-          ),
+        ElevatedButton.icon(
+          onPressed: conToque(_createEvent),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(l.communityCreateEvent),
         ),
 
         if (announcements.isNotEmpty) ...[
           const SizedBox(height: 26),
-          Text(l.communityAnnouncements, style: AppTextStyles.headlineMedium),
-          const SizedBox(height: 12),
+          TituloSeccion(l.communityAnnouncements),
           ...announcements.map((a) => _AnnouncementCard(item: a)),
         ],
       ],
@@ -399,7 +191,7 @@ class _FilterButton extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return PopupMenuButton<_EventFilter>(
       onSelected: onSelected,
-      color: AppColors.surface,
+      color: AppColors.surfaceAlt,
       itemBuilder: (_) => [
         PopupMenuItem(
           value: _EventFilter.todos,
@@ -415,11 +207,11 @@ class _FilterButton extends StatelessWidget {
         ),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.border),
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -441,20 +233,10 @@ class _EmptyEvents extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      child: Column(
-        children: [
-          const Icon(Icons.event_busy_rounded,
-              size: 48, color: AppColors.textDisabled),
-          const SizedBox(height: 12),
-          Text(l.communityNoOpenEvents,
-              style: AppTextStyles.titleMedium, textAlign: TextAlign.center),
-          const SizedBox(height: 6),
-          Text(l.communityNoOpenEventsSubtitle,
-              style: AppTextStyles.caption, textAlign: TextAlign.center),
-        ],
-      ),
+    return EstadoVacio(
+      titulo: l.communityNoOpenEvents,
+      detalle: l.communityNoOpenEventsSubtitle,
+      render: 'salida',
     );
   }
 }
@@ -464,30 +246,24 @@ class _AnnouncementCard extends StatelessWidget {
   final AnnouncementModel item;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(item.title, style: AppTextStyles.titleLarge),
-            if (item.body.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(item.body,
-                  style: AppTextStyles.bodyMedium
-                      .copyWith(color: AppColors.textSecondary)),
-            ],
-          ],
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Panel(
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.title, style: AppTextStyles.headlineMedium),
+                if (item.body.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(item.body,
+                      style: AppTextStyles.bodyMedium
+                          .copyWith(color: AppColors.textSecondary)),
+                ],
+              ],
+            ),
+          ),
         ),
-      ),
-    );
-  }
+      );
 }

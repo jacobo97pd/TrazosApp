@@ -8,8 +8,10 @@ import 'package:uuid/uuid.dart';
 
 import '../conquest/conquest_post.dart';
 import '../conquest/conquest_providers.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/trazo.dart';
 
 /// Datos de la conquista para asociar la publicación.
 class ConquestContext {
@@ -30,11 +32,9 @@ class ConquestContext {
 Future<void> showCreatePostSheet(BuildContext context, ConquestContext ctx) {
   return showModalBottomSheet(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    useSafeArea: true,
     builder: (_) => _CreatePostSheet(ctx: ctx),
   );
 }
@@ -133,18 +133,39 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+            20,
+            0,
+            20,
+            MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom +
+                20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.leaveMyMark, style: AppTextStyles.headlineMedium),
-            const SizedBox(height: 4),
-            Text(l.conqueredZone(zoneName), style: AppTextStyles.caption),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.leaveMyMark, style: AppTextStyles.displayMedium),
+                      const SizedBox(height: 4),
+                      Text(l.conqueredZone(zoneName),
+                          style: AppTextStyles.caption),
+                    ],
+                  ),
+                ),
+                if (_pickedBytes == null) ...[
+                  const SizedBox(width: 12),
+                  const RenderTrazos('camara', ancho: 104),
+                ],
+              ],
+            ),
             const SizedBox(height: 16),
             if (_pickedBytes != null)
               ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(10),
                 child: Image.memory(_pickedBytes!,
                     height: 180, width: double.infinity, fit: BoxFit.cover),
               ),
@@ -187,7 +208,8 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                   child: DropdownButton<ConquestVisibility>(
                     value: _visibility,
                     isExpanded: true,
-                    dropdownColor: AppColors.surface,
+                    dropdownColor: AppColors.surfaceAlt,
+                    style: AppTextStyles.bodyLarge,
                     onChanged: (v) => setState(() => _visibility = v!),
                     items: [
                       DropdownMenuItem(
@@ -204,38 +226,41 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                 ),
               ],
             ),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              value: _isStory,
-              activeThumbColor: AppColors.accent,
-              onChanged:
-                  _busy ? null : (value) => setState(() => _isStory = value),
-              secondary: const Icon(Icons.auto_awesome_outlined),
-              title: Text(l.shareAsStory),
-              subtitle: Text(l.storyExpiresIn24Hours),
-            ),
+            Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _isStory,
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _isStory = value),
+                  secondary: const Icon(Icons.auto_awesome_outlined),
+                  title: Text(l.shareAsStory),
+                  subtitle: Text(l.storyExpiresIn24Hours),
+                )),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : () => _submit(private: true),
-                    child: Text(l.savePrivately),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: _busy ? null : () => _submit(private: false),
-                    child: _busy
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(l.publishAction),
-                  ),
-                ),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: conToque(
+                    _busy ? null : () => _submit(private: false),
+                    Haptica.accion),
+                child: _busy
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : Text(l.publishAction),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed:
+                    conToque(_busy ? null : () => _submit(private: true)),
+                child: Text(l.savePrivately),
+              ),
             ),
           ],
         ),

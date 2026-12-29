@@ -497,7 +497,7 @@ abstract class AppLocalizations {
   /// No description provided for @eventFeaturedBadge.
   ///
   /// In en, this message translates to:
-  /// **'FEATURED'**
+  /// **'Featured'**
   String get eventFeaturedBadge;
 
   /// No description provided for @eventEnded.
@@ -677,32 +677,20 @@ abstract class AppLocalizations {
   /// No description provided for @rankingRunClubsTab.
   ///
   /// In en, this message translates to:
-  /// **'RUNCLUBS'**
+  /// **'RunClubs'**
   String get rankingRunClubsTab;
 
   /// No description provided for @rankingSoloTab.
   ///
   /// In en, this message translates to:
-  /// **'SOLO'**
+  /// **'Solo'**
   String get rankingSoloTab;
-
-  /// No description provided for @rankingHeroTagline.
-  ///
-  /// In en, this message translates to:
-  /// **'COMPETE. IMPROVE. CONQUER.'**
-  String get rankingHeroTagline;
 
   /// No description provided for @rankingTerritoryArea.
   ///
   /// In en, this message translates to:
   /// **'{area} territory'**
   String rankingTerritoryArea(String area);
-
-  /// No description provided for @rankingTotalDistance.
-  ///
-  /// In en, this message translates to:
-  /// **'TOTAL DISTANCE'**
-  String get rankingTotalDistance;
 
   /// No description provided for @rankingKilometersUnit.
   ///
@@ -713,14 +701,8 @@ abstract class AppLocalizations {
   /// No description provided for @rankingRestTitle.
   ///
   /// In en, this message translates to:
-  /// **'REST OF THE RANKING'**
+  /// **'Rest of the ranking'**
   String get rankingRestTitle;
-
-  /// No description provided for @rankingViewAll.
-  ///
-  /// In en, this message translates to:
-  /// **'VIEW ALL'**
-  String get rankingViewAll;
 
   /// No description provided for @rankingBattleTopTen.
   ///
@@ -1247,20 +1229,14 @@ abstract class AppLocalizations {
   /// No description provided for @profileZonesStatLabel.
   ///
   /// In en, this message translates to:
-  /// **'ZONES'**
+  /// **'Zones'**
   String get profileZonesStatLabel;
 
   /// No description provided for @profileTotalKilometersStatLabel.
   ///
   /// In en, this message translates to:
-  /// **'TOTAL KM'**
+  /// **'Total km'**
   String get profileTotalKilometersStatLabel;
-
-  /// No description provided for @profileLevelStatLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'LEVEL'**
-  String get profileLevelStatLabel;
 
   /// No description provided for @profileMyConquestsTitle.
   ///
@@ -1279,18 +1255,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review and manage your blocks'**
   String get profileBlockedRunnersSubtitle;
-
-  /// No description provided for @profileRecentRunsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent runs'**
-  String get profileRecentRunsTitle;
-
-  /// No description provided for @profileRunHistoryComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon — run history'**
-  String get profileRunHistoryComingSoon;
 
   /// No description provided for @profilePendingFollowRequests.
   ///
@@ -1421,7 +1385,7 @@ abstract class AppLocalizations {
   /// No description provided for @runnerProfileTerritoryStatLabel.
   ///
   /// In en, this message translates to:
-  /// **'TERRITORY'**
+  /// **'Territory'**
   String get runnerProfileTerritoryStatLabel;
 
   /// No description provided for @runnerProfilePrivateAccountTitle.
@@ -1934,12 +1898,6 @@ abstract class AppLocalizations {
   /// **'Details unavailable.'**
   String get achievementUnknownDescription;
 
-  /// No description provided for @mapConquerSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Conquer zones and compete to be the best'**
-  String get mapConquerSubtitle;
-
   /// No description provided for @runAction.
   ///
   /// In en, this message translates to:
@@ -1973,7 +1931,7 @@ abstract class AppLocalizations {
   /// No description provided for @runTimeStat.
   ///
   /// In en, this message translates to:
-  /// **'TIME'**
+  /// **'Time'**
   String get runTimeStat;
 
   /// No description provided for @runDistanceStat.
@@ -1985,7 +1943,7 @@ abstract class AppLocalizations {
   /// No description provided for @runPaceStat.
   ///
   /// In en, this message translates to:
-  /// **'PACE'**
+  /// **'Pace per km'**
   String get runPaceStat;
 
   /// No description provided for @finishRun.
@@ -2005,18 +1963,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recording your route even when your phone is locked.'**
   String get runForegroundNotificationText;
-
-  /// No description provided for @runMinimumDistanceProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{current} / {minimum} m minimum'**
-  String runMinimumDistanceProgress(int current, int minimum);
-
-  /// No description provided for @runReturnToStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Return to the starting point to close the loop ({distance} m)'**
-  String runReturnToStart(int distance);
 
   /// No description provided for @areaSquareKilometers.
   ///
@@ -2303,13 +2249,13 @@ abstract class AppLocalizations {
   /// No description provided for @clubZonesStat.
   ///
   /// In en, this message translates to:
-  /// **'ZONES'**
+  /// **'Zones'**
   String get clubZonesStat;
 
   /// No description provided for @clubTotalKmStat.
   ///
   /// In en, this message translates to:
-  /// **'TOTAL KM'**
+  /// **'Total km'**
   String get clubTotalKmStat;
 
   /// No description provided for @clubChatAction.
@@ -2501,7 +2447,7 @@ abstract class AppLocalizations {
   /// No description provided for @clubChatEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Be the first to write 👋'**
+  /// **'Be the first to write'**
   String get clubChatEmpty;
 
   /// No description provided for @clubChatMessageHint.
@@ -3109,6 +3055,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Great'**
   String get greatAction;
+
+  /// No description provided for @mapYourTerritory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your territory'**
+  String get mapYourTerritory;
+
+  /// No description provided for @mapNoTerritoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No territory yet'**
+  String get mapNoTerritoryTitle;
+
+  /// No description provided for @mapNoTerritoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Head out, return to your starting point and the area you circle is yours.'**
+  String get mapNoTerritoryHint;
+
+  /// No description provided for @zonesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 zone} other{{count} zones}}'**
+  String zonesCount(int count);
+
+  /// No description provided for @runCloseLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the loop'**
+  String get runCloseLoop;
+
+  /// No description provided for @runDistanceToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} m to the start'**
+  String runDistanceToStart(String distance);
+
+  /// No description provided for @runMinimumLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} m to go before you can close it'**
+  String runMinimumLeft(String distance);
+
+  /// No description provided for @runPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get runPaused;
+
+  /// No description provided for @runPauseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause run'**
+  String get runPauseAction;
+
+  /// No description provided for @runResumeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume run'**
+  String get runResumeAction;
+
+  /// No description provided for @runCapturing.
+  ///
+  /// In en, this message translates to:
+  /// **'Claiming your territory…'**
+  String get runCapturing;
+
+  /// No description provided for @runWaitingGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a GPS signal…'**
+  String get runWaitingGps;
+
+  /// No description provided for @runFinishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the run?'**
+  String get runFinishTitle;
+
+  /// No description provided for @runFinishBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The loop isn\'t closed. Your run will be saved, but you won\'t conquer the area.'**
+  String get runFinishBody;
+
+  /// No description provided for @runKeepRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep running'**
+  String get runKeepRunning;
+
+  /// No description provided for @rankingYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get rankingYou;
+
+  /// No description provided for @medalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medals'**
+  String get medalsTitle;
+
+  /// No description provided for @medalLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not earned yet'**
+  String get medalLocked;
+
+  /// No description provided for @medalUnlockedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned on {date}'**
+  String medalUnlockedOn(String date);
+
+  /// No description provided for @rarityCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Common'**
+  String get rarityCommon;
+
+  /// No description provided for @rarityUncommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncommon'**
+  String get rarityUncommon;
+
+  /// No description provided for @rarityRare.
+  ///
+  /// In en, this message translates to:
+  /// **'Rare'**
+  String get rarityRare;
+
+  /// No description provided for @rarityEpic.
+  ///
+  /// In en, this message translates to:
+  /// **'Epic'**
+  String get rarityEpic;
+
+  /// No description provided for @rarityLegendary.
+  ///
+  /// In en, this message translates to:
+  /// **'Legendary'**
+  String get rarityLegendary;
+
+  /// No description provided for @starsSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars} out of 5 stars'**
+  String starsSemantics(int stars);
+
+  /// No description provided for @seeAllAction.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAllAction;
 }
 
 class _AppLocalizationsDelegate

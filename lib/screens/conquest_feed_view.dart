@@ -7,6 +7,7 @@ import '../conquest/conquest_feed.dart';
 import '../conquest/conquest_feed_providers.dart';
 import '../conquest/conquest_interaction.dart';
 import '../conquest/conquest_interaction_providers.dart';
+import '../core/haptics.dart';
 import '../core/router.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
@@ -16,6 +17,7 @@ import '../services/analytics_service.dart';
 import '../widgets/conquest_comments_sheet.dart';
 import '../widgets/conquest_post_card.dart';
 import '../widgets/conquest_report_sheet.dart';
+import '../widgets/trazo.dart';
 
 class ConquestFeedView extends ConsumerStatefulWidget {
   const ConquestFeedView({super.key});
@@ -45,6 +47,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
   ) async {
     final l = AppLocalizations.of(context);
     if (_busyReactions.contains(item.post.id)) return;
+    Haptica.seleccion();
     setState(() => _busyReactions.add(item.post.id));
     try {
       final result = await ref
@@ -93,6 +96,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
     final authorName = localizedRunnerName(l, item.author.displayName);
     final action = await showModalBottomSheet<_FeedAction>(
       context: context,
+      useRootNavigator: true,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -182,9 +186,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
     final stories = ref.watch(conquestStoriesProvider);
     final currentUid = ref.watch(authStateProvider).valueOrNull?.uid;
     return feed.when(
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: AppColors.accent),
-      ),
+      loading: () => const TrazoCargando(),
       error: (_, __) => _FeedError(
         onRetry: _refreshAll,
       ),
@@ -208,7 +210,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
                   hasScrollBody: false,
                   child: Column(
                     children: [
-                      const Expanded(child: _EmptyFeed()),
+                      const Flexible(child: _EmptyFeed()),
                       if (state.hasMore)
                         _FeedFooter(
                           hasMore: true,
@@ -225,7 +227,8 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
         return RefreshIndicator(
           onRefresh: _refreshAll,
           child: ListView.builder(
-            padding: const EdgeInsets.only(top: 10, bottom: 24),
+            padding: EdgeInsets.only(
+                top: 10, bottom: MediaQuery.paddingOf(context).bottom + 16),
             itemCount: state.items.length + 2,
             itemBuilder: (context, index) {
               if (index == 0) {
@@ -319,12 +322,13 @@ class _StoriesSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Text(l.storiesTitle, style: AppTextStyles.titleMedium),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child:
+                    Text(l.storiesTitle, style: AppTextStyles.headlineMedium),
               ),
               const SizedBox(height: 8),
               SizedBox(
-                height: 94,
+                height: 74 + MediaQuery.textScalerOf(context).scale(20),
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   scrollDirection: Axis.horizontal,
@@ -359,7 +363,6 @@ class _StoryTile extends StatelessWidget {
       item.post.mediaUrl,
       item.author.photoUrl,
     ].whereType<String>().where((value) => value.isNotEmpty).firstOrNull;
-    final initial = name[0].toUpperCase();
 
     return Semantics(
       button: true,
@@ -385,7 +388,8 @@ class _StoryTile extends StatelessWidget {
                       ? null
                       : CachedNetworkImageProvider(imageUrl),
                   onForegroundImageError: imageUrl == null ? null : (_, __) {},
-                  child: Text(initial, style: AppTextStyles.titleMedium),
+                  child: RenderTrazos(renderDeZona(item.post.distanceSnapshot),
+                      ancho: 44),
                 ),
               ),
               const SizedBox(height: 4),
@@ -449,26 +453,13 @@ class _EmptyFeed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.dynamic_feed_outlined,
-              size: 52,
-              color: AppColors.textDisabled,
-            ),
-            const SizedBox(height: 12),
-            Text(l.feedEmptyTitle, style: AppTextStyles.titleMedium),
-            const SizedBox(height: 6),
-            Text(
-              l.feedEmptyDescription,
-              style: AppTextStyles.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: Center(
+        child: EstadoVacio(
+          titulo: l.feedEmptyTitle,
+          detalle: l.feedEmptyDescription,
+          render: 'manzana',
         ),
       ),
     );
@@ -482,20 +473,10 @@ class _FeedError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l.feedLoadError,
-              style: AppTextStyles.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
-          ],
-        ),
+    return EstadoVacioCentrado(
+      child: EstadoVacio(
+        titulo: l.feedLoadError,
+        accion: OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
       ),
     );
   }

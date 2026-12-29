@@ -9,8 +9,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart' as gmap;
 /// ni configuración en Google Cloud. En Android y web seguimos con Google Maps.
 /// Así el mapa siempre se ve en iPhone aunque la key de Google no esté
 /// habilitada para "Maps SDK for iOS".
-bool get useAppleMaps =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+bool get useAppleMaps => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
 // ── Tipos neutrales (no atan el resto de la app a un paquete de mapas) ────────
 
@@ -19,6 +18,36 @@ class MapPoint {
   const MapPoint(this.latitude, this.longitude);
   final double latitude;
   final double longitude;
+}
+
+/// Encuadre del mapa. [bearing] son grados desde el norte y [tilt], la
+/// inclinación (0 = desde arriba).
+@immutable
+class MapCamera {
+  const MapCamera({
+    required this.target,
+    required this.zoom,
+    this.bearing = 0,
+    this.tilt = 0,
+  });
+  final MapPoint target;
+  final double zoom;
+  final double bearing;
+  final double tilt;
+
+  gmap.CameraPosition get _google => gmap.CameraPosition(
+        target: gmap.LatLng(target.latitude, target.longitude),
+        zoom: zoom,
+        bearing: bearing,
+        tilt: tilt,
+      );
+
+  amap.CameraPosition get _apple => amap.CameraPosition(
+        target: amap.LatLng(target.latitude, target.longitude),
+        zoom: zoom,
+        heading: bearing,
+        pitch: tilt,
+      );
 }
 
 class MapPolygonData {
@@ -47,11 +76,19 @@ class MapLineData {
     required this.points,
     required this.color,
     this.width = 5,
+    this.zIndex = 3,
+    this.dotted = false,
   });
   final String id;
   final List<MapPoint> points;
   final Color color;
   final int width;
+
+  /// Los polígonos van en el 2: por defecto, las líneas quedan encima.
+  final int zIndex;
+
+  /// Línea de puntos (en web sale continua: no lo soporta).
+  final bool dotted;
 }
 
 enum MapMarkerKind { start, custom }
@@ -70,7 +107,7 @@ class MapMarkerData {
   final VoidCallback? onTap;
 
   /// PNG del icono (p. ej. el puntero del corredor). Si es null se usa el pin
-  /// por defecto (o verde para [MapMarkerKind.start]).
+  /// por defecto (o rojo para [MapMarkerKind.start]).
   final Uint8List? iconBytes;
 }
 
@@ -79,13 +116,16 @@ class AdaptiveMapController {
   gmap.GoogleMapController? _google;
   amap.AppleMapController? _apple;
 
-  void animateTo(MapPoint p) {
-    _google?.animateCamera(
-      gmap.CameraUpdate.newLatLng(gmap.LatLng(p.latitude, p.longitude)),
-    );
-    _apple?.animateCamera(
-      amap.CameraUpdate.newLatLng(amap.LatLng(p.latitude, p.longitude)),
-    );
+  void moveTo(MapCamera c, {bool animate = true}) {
+    final g = gmap.CameraUpdate.newCameraPosition(c._google);
+    final a = amap.CameraUpdate.newCameraPosition(c._apple);
+    if (animate) {
+      _google?.animateCamera(g, duration: const Duration(milliseconds: 1200));
+      _apple?.animateCamera(a);
+    } else {
+      _google?.moveCamera(g);
+      _apple?.moveCamera(a);
+    }
   }
 
   void dispose() {
@@ -100,8 +140,7 @@ class AdaptiveMapController {
 class AdaptiveMap extends StatelessWidget {
   const AdaptiveMap({
     super.key,
-    required this.initialTarget,
-    required this.initialZoom,
+    required this.initialCamera,
     this.polygons = const [],
     this.lines = const [],
     this.markers = const [],
@@ -109,10 +148,11 @@ class AdaptiveMap extends StatelessWidget {
     this.gesturesEnabled = true,
     this.googleDarkStyle,
     this.controller,
+    this.padding = EdgeInsets.zero,
+    this.buildings = false,
   });
 
-  final MapPoint initialTarget;
-  final double initialZoom;
+  final MapCamera initialCamera;
   final List<MapPolygonData> polygons;
   final List<MapLineData> lines;
   final List<MapMarkerData> markers;
@@ -125,6 +165,13 @@ class AdaptiveMap extends StatelessWidget {
   /// Si se pasa, se rellena con el controlador real al crear el mapa.
   final AdaptiveMapController? controller;
 
+  /// Parte del mapa tapada por la interfaz: la cámara centra en lo que se ve.
+  final EdgeInsets padding;
+
+  /// Edificios en relieve (se notan con la cámara inclinada). Apple Maps los
+  /// enseña siempre.
+  final bool buildings;
+
   @override
   Widget build(BuildContext context) =>
       useAppleMaps ? _buildApple() : _buildGoogle();
@@ -132,10 +179,8 @@ class AdaptiveMap extends StatelessWidget {
   // ── Google Maps (Android / web) ─────────────────────────────────────────────
   Widget _buildGoogle() {
     return gmap.GoogleMap(
-      initialCameraPosition: gmap.CameraPosition(
-        target: gmap.LatLng(initialTarget.latitude, initialTarget.longitude),
-        zoom: initialZoom,
-      ),
+      initialCameraPosition: initialCamera._google,
+      padding: padding,
       onMapCreated: (c) => controller?._google = c,
       style: googleDarkStyle,
       polygons: {
@@ -166,6 +211,10 @@ class AdaptiveMap extends StatelessWidget {
             color: l.color,
             width: l.width,
             jointType: gmap.JointType.round,
+            zIndex: l.zIndex,
+            patterns: l.dotted
+                ? [gmap.PatternItem.dot, gmap.PatternItem.gap(12)]
+                : const [],
             startCap: gmap.Cap.roundCap,
             endCap: gmap.Cap.roundCap,
           ),
@@ -179,7 +228,7 @@ class AdaptiveMap extends StatelessWidget {
                 ? gmap.BitmapDescriptor.bytes(m.iconBytes!)
                 : (m.kind == MapMarkerKind.start
                     ? gmap.BitmapDescriptor.defaultMarkerWithHue(
-                        gmap.BitmapDescriptor.hueGreen)
+                        gmap.BitmapDescriptor.hueRed)
                     : gmap.BitmapDescriptor.defaultMarker),
             anchor: const Offset(0.5, 0.5),
             flat: m.iconBytes != null,
@@ -200,17 +249,15 @@ class AdaptiveMap extends StatelessWidget {
       myLocationButtonEnabled: false,
       mapToolbarEnabled: false,
       compassEnabled: false,
-      buildingsEnabled: false,
+      buildingsEnabled: buildings,
     );
   }
 
   // ── Apple Maps (iOS) ────────────────────────────────────────────────────────
   Widget _buildApple() {
     return amap.AppleMap(
-      initialCameraPosition: amap.CameraPosition(
-        target: amap.LatLng(initialTarget.latitude, initialTarget.longitude),
-        zoom: initialZoom,
-      ),
+      initialCameraPosition: initialCamera._apple,
+      padding: padding,
       onMapCreated: (c) => controller?._apple = c,
       polygons: {
         for (final p in polygons)
@@ -235,6 +282,10 @@ class AdaptiveMap extends StatelessWidget {
             color: l.color,
             width: l.width,
             jointType: amap.JointType.round,
+            zIndex: l.zIndex,
+            patterns: l.dotted
+                ? [amap.PatternItem.dot, amap.PatternItem.gap(12)]
+                : const [],
             polylineCap: amap.Cap.roundCap,
           ),
       },
@@ -247,7 +298,7 @@ class AdaptiveMap extends StatelessWidget {
                 ? amap.BitmapDescriptor.fromBytes(m.iconBytes!)
                 : (m.kind == MapMarkerKind.start
                     ? amap.BitmapDescriptor.markerAnnotationWithHue(
-                        amap.BitmapDescriptor.hueGreen)
+                        amap.BitmapDescriptor.hueRed)
                     : amap.BitmapDescriptor.defaultAnnotation),
             anchor: const Offset(0.5, 0.5),
             onTap: m.onTap,

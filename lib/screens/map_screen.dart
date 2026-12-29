@@ -8,13 +8,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/haptics.dart';
 import '../core/router.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/locale_formatters.dart';
+import '../models/user_model.dart';
+import '../providers/auth_provider.dart';
 import '../providers/zones_provider.dart';
 import '../services/permissions_service.dart';
 import '../widgets/adaptive_map.dart';
 import '../widgets/avatar_marker.dart';
+import '../widgets/trazo.dart';
 import '../widgets/trazos_wordmark.dart';
 
 // Centro de Madrid por defecto hasta tener la ubicacion del usuario.
@@ -142,7 +147,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 5
-          ..color = Colors.white);
+          ..color = AppColors.textPrimary);
 
     final tp = TextPainter(textDirection: TextDirection.ltr)
       ..text = TextSpan(
@@ -201,7 +206,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final perfil = ref.watch(userProfileProvider);
     final zones = ref.watch(zonePolygonsProvider);
     final zoneMarkers = ref.watch(zoneMarkersProvider);
     _ensureAvatars(zoneMarkers);
@@ -213,8 +218,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         children: [
           mapReady
               ? AdaptiveMap(
-                  initialTarget: _initialTarget!,
-                  initialZoom: _initialZoom,
+                  initialCamera:
+                      MapCamera(target: _initialTarget!, zoom: _initialZoom),
                   googleDarkStyle: _darkMapStyle,
                   polygons: zones,
                   markers: [
@@ -264,31 +269,90 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const TrazosWordmark(width: 150),
-                    const SizedBox(height: 2),
-                    Text(
-                      l.mapConquerSubtitle,
-                      style: AppTextStyles.caption,
-                    ),
-                  ],
+                child: const Align(
+                  alignment: Alignment.centerLeft,
+                  child: TrazosWordmark(width: 100),
                 ),
               ),
             ),
           ),
           Positioned(
-            left: 24,
-            right: 24,
-            bottom: MediaQuery.of(context).padding.bottom + 20,
-            child: ElevatedButton.icon(
-              onPressed: () => context.push(AppRoutes.run),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(l.runAction),
-            ),
+            left: 12,
+            right: 12,
+            bottom: MediaQuery.paddingOf(context).bottom + 10,
+            child: _TuTerritorio(perfil: perfil),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Portada: lo que ya es tuyo y el botón para ir a por más.
+class _TuTerritorio extends StatelessWidget {
+  const _TuTerritorio({required this.perfil});
+  final AsyncValue<UserModel?> perfil;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final user = perfil.valueOrNull;
+    final vacio =
+        user != null && user.totalAreaM2 <= 0 && user.capturedZones.isEmpty;
+    final correr = ElevatedButton.icon(
+      onPressed: conToque(() => context.push(AppRoutes.run), Haptica.accion),
+      icon: const Icon(Icons.play_arrow_rounded, size: 26),
+      label: Text(l.runAction),
+      style: ElevatedButton.styleFrom(
+        minimumSize: const Size.fromHeight(60),
+        textStyle: AppTextStyles.headlineLarge,
+      ),
+    );
+
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (vacio) ...[
+            Text(l.mapNoTerritoryTitle, style: AppTextStyles.displayMedium),
+            const SizedBox(height: 4),
+            Text(l.mapNoTerritoryHint,
+                style: AppTextStyles.bodyMedium
+                    .copyWith(color: AppColors.textSecondary)),
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Dato(
+                    valor: user == null
+                        ? l.countUnavailable
+                        : localizedArea(l, user.totalAreaM2),
+                    etiqueta: l.mapYourTerritory,
+                    tamano: 52,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                if (user != null)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(l.zonesCount(user.capturedZones.length),
+                          style: AppTextStyles.titleLarge),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${formatLocalizedNumber(l, user.totalKm, decimalDigits: 1)} km',
+                        style: AppTextStyles.titleLarge
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          const SizedBox(height: 14),
+          correr,
         ],
       ),
     );

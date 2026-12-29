@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_formatters.dart';
+import '../progression/achievement.dart';
 import '../progression/challenge.dart';
 import '../progression/progression_config.dart';
 import '../progression/progression_providers.dart';
 import '../widgets/celebration_sheet.dart';
+import '../widgets/trazo.dart';
 
 class ChallengesScreen extends ConsumerWidget {
   const ChallengesScreen({super.key});
@@ -37,59 +42,60 @@ class _ChallengeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final c = status.challenge;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: status.claimed ? AppColors.green : AppColors.border),
-      ),
-      child: Column(
+    return Panel(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(_challengeTitle(l, c),
-                    style: AppTextStyles.titleLarge),
-              ),
-              Text('+${formatLocalizedNumber(l, _xp(c))} XP',
-                  style: AppTextStyles.labelLarge
-                      .copyWith(color: AppColors.accent)),
-            ],
+          TrazoLoop(
+            progreso: status.progress,
+            size: 68,
+            child: status.claimed
+                ? const Icon(Icons.check_rounded,
+                    color: AppColors.textPrimary, size: 26)
+                : null,
           ),
-          const SizedBox(height: 4),
-          Text(_challengeDescription(l, c), style: AppTextStyles.caption),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: status.progress,
-              backgroundColor: AppColors.border,
-              valueColor: AlwaysStoppedAnimation(
-                  status.claimed ? AppColors.green : AppColors.accent),
-              minHeight: 6,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_challengeTitle(l, c),
+                    style: AppTextStyles.headlineMedium),
+                const SizedBox(height: 2),
+                Text(_challengeDescription(l, c), style: AppTextStyles.caption),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  children: [
+                    Text(
+                      '${formatLocalizedNumber(l, status.current)} / '
+                      '${formatLocalizedNumber(l, c.target)}'
+                      '${c.metric == AchievementMetric.totalKm ? ' km' : ''}',
+                      style: AppTextStyles.titleLarge,
+                    ),
+                    Text('+${formatLocalizedNumber(l, _xp(c))} XP',
+                        style: AppTextStyles.titleLarge
+                            .copyWith(color: AppColors.textSecondary)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                if (status.claimable && !status.claimed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _ClaimButton(challengeId: c.id),
+                  )
+                else
+                  Text(
+                    status.claimed
+                        ? l.challengeCompletedStatus
+                        : l.challengeInProgressStatus,
+                    style: AppTextStyles.caption.copyWith(
+                        color: status.claimed ? AppColors.accent : null),
+                  ),
+              ],
             ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${formatLocalizedNumber(l, status.current)} / '
-                '${formatLocalizedNumber(l, c.target)}',
-                style: AppTextStyles.caption,
-              ),
-              if (status.claimed)
-                Text(l.challengeCompletedStatus,
-                    style: AppTextStyles.labelMedium
-                        .copyWith(color: AppColors.green))
-              else if (status.claimable)
-                _ClaimButton(challengeId: c.id)
-              else
-                Text(l.challengeInProgressStatus, style: AppTextStyles.caption),
-            ],
           ),
         ],
       ),
@@ -133,12 +139,22 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
 
   Future<void> _claim() async {
     setState(() => _busy = true);
-    final out =
-        await ref.read(progressionControllerProvider).claim(widget.challengeId);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (out != null && out.applied) {
-      await showCelebration(context, out.celebration);
+    try {
+      final out = await ref
+          .read(progressionControllerProvider)
+          .claim(widget.challengeId);
+      if (mounted && out != null && out.applied) {
+        // La hoja se queda abierta: el botón no debe esperar a que se cierre.
+        unawaited(showCelebration(context, out.celebration));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                AppLocalizations.of(context).errorWithDetails(e.toString()))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -146,10 +162,9 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return ElevatedButton(
-      onPressed: _busy ? null : _claim,
+      onPressed: conToque(_busy ? null : _claim, Haptica.hito),
       style: ElevatedButton.styleFrom(
-        minimumSize: const Size(0, 36),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        minimumSize: const Size.fromHeight(48),
       ),
       child: _busy
           ? const SizedBox(

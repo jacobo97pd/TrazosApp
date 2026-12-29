@@ -4,14 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:video_player/video_player.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/strava_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/strava_service.dart';
+import '../widgets/trazo.dart';
 import '../widgets/trazos_wordmark.dart';
 
 // Paginas legales (Firebase Hosting).
@@ -36,34 +37,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   _AuthMode _mode = _AuthMode.signIn;
   bool _obscurePass = true;
 
-  VideoPlayerController? _videoCtrl;
-  bool _videoReady = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // En web el reproducimos como platform-view HTML que no escala bien a
-    // pantalla completa; ahí dejamos el fondo oscuro. En iOS/Android el vídeo
-    // llena toda la pantalla correctamente.
-    if (kIsWeb) return;
-    final controller =
-        VideoPlayerController.asset('assets/login/video-login-fondo.mp4');
-    _videoCtrl = controller;
-    controller
-      ..setLooping(true)
-      ..setVolume(0);
-    controller.initialize().then((_) {
-      if (!mounted) return;
-      controller.play();
-      setState(() => _videoReady = true);
-    }).catchError((_) {
-      // Si el vídeo no carga, se queda el fondo oscuro por defecto.
-    });
-  }
-
   @override
   void dispose() {
-    _videoCtrl?.dispose();
     _emailCtrl.dispose();
     _passCtrl.dispose();
     _confirmPassCtrl.dispose();
@@ -118,8 +93,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final authState = ref.read(authNotifierProvider);
     authState.whenOrNull(
       error: (e, _) => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(e.toString()), backgroundColor: AppColors.accent),
+        SnackBar(content: Text(e.toString())),
       ),
     );
   }
@@ -139,14 +113,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(
-                AppLocalizations.of(context).stravaError(
-                  localizedStravaErrorDetails(
-                    AppLocalizations.of(context),
-                    e,
-                  ),
-                ),
+            AppLocalizations.of(context).stravaError(
+              localizedStravaErrorDetails(
+                AppLocalizations.of(context),
+                e,
               ),
-              backgroundColor: AppColors.accent),
+            ),
+          )),
         );
       }
     }
@@ -160,8 +133,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           error: (e, _) => ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
                 content: Text(
-                    AppLocalizations.of(context).googleError(e.toString())),
-                backgroundColor: AppColors.accent),
+                    AppLocalizations.of(context).googleError(e.toString()))),
           ),
         );
   }
@@ -172,9 +144,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     ref.read(authNotifierProvider).whenOrNull(
           error: (e, _) => ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-                content:
-                    Text(AppLocalizations.of(context).appleError(e.toString())),
-                backgroundColor: AppColors.accent),
+                content: Text(
+                    AppLocalizations.of(context).appleError(e.toString()))),
           ),
         );
   }
@@ -197,60 +168,38 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          // Vídeo de fondo en bucle (silenciado). Fallback: fondo oscuro.
-          if (_videoReady && _videoCtrl != null)
-            Positioned.fill(
-              child: ClipRect(
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    width: _videoCtrl!.value.size.width,
-                    height: _videoCtrl!.value.size.height,
-                    child: VideoPlayer(_videoCtrl!),
-                  ),
-                ),
-              ),
-            ),
-          // Oscurecido para legibilidad del formulario.
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x99000000), Color(0xD9000000)],
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      body: SafeArea(
+        child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: AutofillGroup(
               child: Form(
                 key: _formKey,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 24),
-                    Text(l.welcomeTo, style: AppTextStyles.displayLarge),
+                    if (_mode == _AuthMode.signIn)
+                      const Center(child: RenderTrazos('manzana', alto: 190)),
+                    const SizedBox(height: 12),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: TrazosWordmark(width: 168),
+                    ),
                     const SizedBox(height: 10),
-                    const TrazosWordmark(width: 230),
-                    const SizedBox(height: 8),
                     Text(
                       _mode == _AuthMode.signIn
                           ? l.signInSubtitle
                           : l.signUpSubtitle,
-                      style: AppTextStyles.bodyMedium
+                      style: AppTextStyles.bodyLarge
                           .copyWith(color: AppColors.textSecondary),
                     ),
-                    const SizedBox(height: 40),
+                    const SizedBox(height: 22),
 
                     // Nombre (solo registro)
                     if (_mode == _AuthMode.signUp) ...[
                       TextFormField(
                         controller: _nameCtrl,
+                        autofillHints: const [AutofillHints.name],
+                        textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
                           labelText: l.yourName,
                           prefixIcon: const Icon(Icons.person_outline),
@@ -264,6 +213,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
                     TextFormField(
                       controller: _emailCtrl,
+                      autofillHints: const [AutofillHints.email],
+                      textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
                         labelText: l.email,
@@ -277,6 +228,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
                     TextFormField(
                       controller: _passCtrl,
+                      autofillHints: [
+                        _mode == _AuthMode.signIn
+                            ? AutofillHints.password
+                            : AutofillHints.newPassword
+                      ],
                       obscureText: _obscurePass,
                       decoration: InputDecoration(
                         labelText: l.password,
@@ -319,10 +275,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                       ),
 
-                    SizedBox(height: _mode == _AuthMode.signIn ? 12 : 28),
+                    SizedBox(height: _mode == _AuthMode.signIn ? 4 : 24),
 
                     ElevatedButton(
-                      onPressed: isLoading ? null : _submit,
+                      onPressed:
+                          conToque(isLoading ? null : _submit, Haptica.accion),
                       child: isLoading
                           ? const SizedBox(
                               height: 22,
@@ -366,10 +323,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       icon: const Icon(Icons.directions_run, size: 20),
                       label: Text(l.signInWithStrava),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor:
-                            const Color(0xFFFC4C02), // naranja Strava
+                        foregroundColor: AppColors.strava,
                         side: const BorderSide(
-                            color: Color(0xFFFC4C02), width: 1.5),
+                            color: AppColors.strava, width: 1.5),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -379,17 +335,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       onPressed: isLoading ? null : _signInWithGoogle,
                       icon: const Icon(Icons.account_circle_rounded, size: 20),
                       label: Text(l.continueWithGoogle),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(
-                            color: AppColors.border, width: 1.5),
-                      ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
 
                     // Toggle modo
                     Center(
                       child: TextButton(
+                        key: const Key('auth-cambiar-modo'),
                         onPressed: () => setState(() => _mode =
                             _mode == _AuthMode.signIn
                                 ? _AuthMode.signUp
@@ -425,32 +377,27 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ],
                 ),
               ),
-            ),
-          ),
-        ],
+            )),
       ),
     );
   }
 }
 
-// Enlace de texto para las páginas legales.
+// Enlace de texto para las páginas legales (zona táctil de 48 px).
 class _LegalLink extends StatelessWidget {
   const _LegalLink({required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Text(
-        label,
-        style: AppTextStyles.caption.copyWith(
-          color: AppColors.accent,
-          fontWeight: FontWeight.w600,
-          decoration: TextDecoration.underline,
+  Widget build(BuildContext context) => TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          minimumSize: const Size(0, 48),
+          textStyle: AppTextStyles.caption
+              .copyWith(decoration: TextDecoration.underline),
         ),
-      ),
-    );
-  }
+        child: Text(label),
+      );
 }

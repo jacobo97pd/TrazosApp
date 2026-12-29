@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/haptics.dart';
 import '../core/router.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
@@ -12,7 +13,7 @@ import '../social/follow_repository.dart';
 import '../social/runner_connection.dart';
 import '../social/runner_directory_search.dart';
 import '../social/social_providers.dart';
-import '../widgets/avatar_marker.dart';
+import '../widgets/trazo.dart';
 
 /// Centro social accesible desde Perfil: búsqueda, seguimiento, conexiones y
 /// sugerencias, sin añadir una pestaña a la navegación principal.
@@ -108,90 +109,37 @@ class _SearchHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.accent.withValues(alpha: 0.13),
-            AppColors.surface,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AppColors.accent.withValues(alpha: 0.28),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x42000000),
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: AppColors.gradientAccent,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.person_search_rounded,
-                  color: AppColors.onAccent,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.runnersSearchTitle,
-                      style: AppTextStyles.headlineMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l.runnersSearchSubtitle,
-                      style: AppTextStyles.caption.copyWith(height: 1.35),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: controller,
-            focusNode: focusNode,
-            onChanged: onChanged,
-            textInputAction: TextInputAction.search,
-            autocorrect: false,
-            decoration: InputDecoration(
-              hintText: l.runnersSearchHint,
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                color: AppColors.textSecondary,
-              ),
-              suffixIcon: query.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: onClear,
-                      tooltip: l.runnersSearchClearTooltip,
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-              fillColor: AppColors.background.withValues(alpha: 0.72),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.runnersSearchTitle, style: AppTextStyles.displayMedium),
+        const SizedBox(height: 4),
+        Text(l.runnersSearchSubtitle,
+            style: AppTextStyles.bodyMedium
+                .copyWith(color: AppColors.textSecondary)),
+        const SizedBox(height: 14),
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          onChanged: onChanged,
+          textInputAction: TextInputAction.search,
+          autocorrect: false,
+          decoration: InputDecoration(
+            hintText: l.runnersSearchHint,
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColors.textSecondary,
             ),
+            suffixIcon: query.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: onClear,
+                    tooltip: l.runnersSearchClearTooltip,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -214,7 +162,7 @@ class _SearchResults extends ConsumerWidget {
         ),
       ),
       error: (_, __) => _SearchMessage(
-        icon: Icons.cloud_off_outlined,
+        render: 'corte',
         title: l.runnersSearchLoadError,
         action: TextButton.icon(
           onPressed: () {
@@ -260,6 +208,7 @@ class _SearchRunnerCardState extends ConsumerState<_SearchRunnerCard> {
 
   Future<void> _toggle(FollowStatus status) async {
     if (_busy) return;
+    Haptica.accion();
     setState(() => _busy = true);
     try {
       await ref.read(followControllerProvider).toggle(widget.user.uid, status);
@@ -287,73 +236,47 @@ class _SearchRunnerCardState extends ConsumerState<_SearchRunnerCard> {
     final name = user.displayName.trim().isEmpty
         ? l.runnerFallbackName
         : user.displayName.trim();
-    final photo = user.photoUrl?.trim();
-    final hasPhoto = photo != null && photo.isNotEmpty;
+
+    // Con texto grande o pantalla estrecha, el botón baja a su propia línea.
+    final accion = _FollowAction(
+      status: status,
+      busy: _busy || statusAsync.isLoading,
+      onPressed: () => _toggle(status),
+    );
+    final apilar = MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(10) > 11.5;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          onTap: () => context.push('${AppRoutes.runner}/${user.uid}'),
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Panel(
+        padding: const EdgeInsets.all(12),
+        onTap: () => context.push('${AppRoutes.runner}/${user.uid}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: AppColors.gradientAccent,
-                  ),
-                  child: CircleAvatar(
-                    radius: 23,
-                    backgroundColor: AppColors.surfaceAlt,
-                    backgroundImage: hasPhoto ? NetworkImage(photo) : null,
-                    child: hasPhoto
-                        ? null
-                        : Text(
-                            initialsOf(name),
-                            style: AppTextStyles.labelLarge,
-                          ),
-                  ),
-                ),
+                AvatarTrazos(nombre: name, foto: user.photoUrl, size: 48),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.titleMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        l.runnerLevel(user.level),
-                        style: AppTextStyles.caption,
-                      ),
+                      Text(name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(l.runnerLevel(user.level),
+                          style: AppTextStyles.caption),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                _FollowAction(
-                  status: status,
-                  busy: _busy || statusAsync.isLoading,
-                  onPressed: () => _toggle(status),
-                ),
+                if (!apilar) ...[const SizedBox(width: 8), accion],
               ],
             ),
-          ),
+            if (apilar) ...[const SizedBox(height: 10), accion],
+          ],
         ),
       ),
     );
@@ -387,20 +310,16 @@ class _FollowAction extends StatelessWidget {
     };
 
     return SizedBox(
-      height: 44,
+      height: 48,
       child: TextButton.icon(
         onPressed: busy ? null : onPressed,
         style: TextButton.styleFrom(
-          foregroundColor: selected ? AppColors.accent : AppColors.onAccent,
+          foregroundColor:
+              selected ? AppColors.textPrimary : AppColors.onAccent,
           backgroundColor: selected ? AppColors.surfaceAlt : AppColors.accent,
           disabledForegroundColor: AppColors.textDisabled,
           padding: const EdgeInsets.symmetric(horizontal: 11),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: selected ? AppColors.border : Colors.transparent,
-            ),
-          ),
+          shape: formaTrazo,
         ),
         icon: busy
             ? const SizedBox(
@@ -441,44 +360,24 @@ class _SocialOverview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
+        Panel(
+          padding: EdgeInsets.zero,
           child: SwitchListTile(
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            activeThumbColor: AppColors.accent,
             value: privacy?.discoverable ?? false,
             onChanged: (myUid == null || privacy == null)
                 ? null
-                : (value) => ref
-                    .read(connectionControllerProvider)
-                    .setDiscoverable(value),
-            secondary: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.travel_explore_rounded,
-                color: AppColors.accent,
-              ),
-            ),
-            title: Text(
-              l.runnersDiscoverableTitle,
-              style: AppTextStyles.bodyLarge.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            subtitle: Text(
-              l.runnersDiscoverableSubtitle,
-              style: AppTextStyles.caption.copyWith(height: 1.35),
-            ),
+                : (value) {
+                    Haptica.seleccion();
+                    ref
+                        .read(connectionControllerProvider)
+                        .setDiscoverable(value);
+                  },
+            secondary: const Icon(Icons.travel_explore_rounded,
+                color: AppColors.textPrimary),
+            title: Text(l.runnersDiscoverableTitle),
+            subtitle: Text(l.runnersDiscoverableSubtitle),
           ),
         ),
         if (pending.isNotEmpty) ...[
@@ -499,7 +398,7 @@ class _SocialOverview extends ConsumerWidget {
                     tooltip: l.runnersAccept,
                     icon: const Icon(
                       Icons.check_circle_outline_rounded,
-                      color: AppColors.green,
+                      color: AppColors.accent,
                     ),
                   ),
                   IconButton(
@@ -519,7 +418,7 @@ class _SocialOverview extends ConsumerWidget {
         _Header(l.runnersConnections),
         if (accepted.isEmpty)
           _SearchMessage(
-            icon: Icons.people_outline_rounded,
+            render: 'gente',
             title: l.runnersNoConnections,
           )
         else
@@ -534,6 +433,7 @@ class _SocialOverview extends ConsumerWidget {
                   Icons.more_horiz,
                   color: AppColors.textSecondary,
                 ),
+                tooltip: l.moreOptions,
                 onPressed: () => _connectionMenu(
                   context,
                   ref,
@@ -551,7 +451,7 @@ class _SocialOverview extends ConsumerWidget {
             ),
           ),
           error: (_, __) => _SearchMessage(
-            icon: Icons.cloud_off_outlined,
+            render: 'corte',
             title: l.runnersSuggestionsLoadError,
           ),
           data: (users) {
@@ -589,7 +489,7 @@ class _SocialOverview extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.surface,
+      useRootNavigator: true,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -623,61 +523,46 @@ class _Header extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: 2, bottom: 10),
-        child: Text(
-          text.toUpperCase(),
-          style: AppTextStyles.labelMedium.copyWith(
-            color: AppColors.textSecondary,
-            letterSpacing: 1.2,
-          ),
-        ),
-      );
+  Widget build(BuildContext context) => TituloSeccion(text);
 }
 
 class _SearchMessage extends StatelessWidget {
   const _SearchMessage({
-    required this.icon,
+    this.icon,
+    this.render,
     required this.title,
     this.subtitle,
     this.action,
   });
 
-  final IconData icon;
+  final IconData? icon;
+  final String? render;
   final String title;
   final String? subtitle;
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
+  Widget build(BuildContext context) => Panel(
+        child: Row(
           children: [
-            Icon(icon, size: 38, color: AppColors.textSecondary),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: AppTextStyles.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                subtitle!,
-                style: AppTextStyles.caption.copyWith(height: 1.4),
-                textAlign: TextAlign.center,
+            if (render != null)
+              RenderTrazos(render!, ancho: 76)
+            else
+              Icon(icon, size: 26, color: AppColors.textSecondary),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTextStyles.titleMedium),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
+                    Text(subtitle!, style: AppTextStyles.caption),
+                  ],
+                  if (action != null) action!,
+                ],
               ),
-            ],
-            if (action != null) ...[
-              const SizedBox(height: 8),
-              action!,
-            ],
+            ),
           ],
         ),
       );
@@ -701,35 +586,17 @@ class _RunnerTile extends ConsumerWidget {
     final name = runner?.displayName.trim().isNotEmpty == true
         ? runner!.displayName.trim()
         : l.runnerFallbackName;
-    final photo = runner?.photoUrl?.trim();
-    final hasPhoto = photo != null && photo.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+      child: Panel(
+        padding: EdgeInsets.zero,
         child: ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.border),
-          ),
-          contentPadding: const EdgeInsets.only(left: 12, right: 6),
+          contentPadding: const EdgeInsets.only(left: 12, right: 4),
+          minTileHeight: 66,
           onTap: onTap,
-          leading: CircleAvatar(
-            radius: 21,
-            backgroundColor: AppColors.surfaceAlt,
-            backgroundImage: hasPhoto ? NetworkImage(photo) : null,
-            child: hasPhoto
-                ? null
-                : Text(initialsOf(name), style: AppTextStyles.labelMedium),
-          ),
-          title: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodyLarge,
-          ),
+          leading: AvatarTrazos(nombre: name, foto: runner?.photoUrl, size: 44),
+          title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
           trailing: trailing,
         ),
       ),

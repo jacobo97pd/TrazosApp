@@ -234,7 +234,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get eventFeaturedBadge => 'FEATURED';
+  String get eventFeaturedBadge => 'Featured';
 
   @override
   String get eventEnded => 'Event ended';
@@ -345,13 +345,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get runnersBlock => 'Block';
 
   @override
-  String get rankingRunClubsTab => 'RUNCLUBS';
+  String get rankingRunClubsTab => 'RunClubs';
 
   @override
-  String get rankingSoloTab => 'SOLO';
-
-  @override
-  String get rankingHeroTagline => 'COMPETE. IMPROVE. CONQUER.';
+  String get rankingSoloTab => 'Solo';
 
   @override
   String rankingTerritoryArea(String area) {
@@ -359,16 +356,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get rankingTotalDistance => 'TOTAL DISTANCE';
-
-  @override
   String get rankingKilometersUnit => 'km';
 
   @override
-  String get rankingRestTitle => 'REST OF THE RANKING';
-
-  @override
-  String get rankingViewAll => 'VIEW ALL';
+  String get rankingRestTitle => 'Rest of the ranking';
 
   @override
   String get rankingBattleTopTen => 'The battle for the top 10 has just begun.';
@@ -669,13 +660,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'ll need to sign in again to continue.';
 
   @override
-  String get profileZonesStatLabel => 'ZONES';
+  String get profileZonesStatLabel => 'Zones';
 
   @override
-  String get profileTotalKilometersStatLabel => 'TOTAL KM';
-
-  @override
-  String get profileLevelStatLabel => 'LEVEL';
+  String get profileTotalKilometersStatLabel => 'Total km';
 
   @override
   String get profileMyConquestsTitle => 'My conquests';
@@ -685,12 +673,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileBlockedRunnersSubtitle => 'Review and manage your blocks';
-
-  @override
-  String get profileRecentRunsTitle => 'Recent runs';
-
-  @override
-  String get profileRunHistoryComingSoon => 'Coming soon — run history';
 
   @override
   String profilePendingFollowRequests(int count) {
@@ -795,7 +777,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get runnerProfileTerritoryStatLabel => 'TERRITORY';
+  String get runnerProfileTerritoryStatLabel => 'Territory';
 
   @override
   String get runnerProfilePrivateAccountTitle => 'This account is private';
@@ -1085,9 +1067,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get achievementUnknownDescription => 'Details unavailable.';
 
   @override
-  String get mapConquerSubtitle => 'Conquer zones and compete to be the best';
-
-  @override
   String get runAction => 'Run';
 
   @override
@@ -1103,13 +1082,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navClub => 'Club';
 
   @override
-  String get runTimeStat => 'TIME';
+  String get runTimeStat => 'Time';
 
   @override
   String get runDistanceStat => 'KM';
 
   @override
-  String get runPaceStat => 'PACE';
+  String get runPaceStat => 'Pace per km';
 
   @override
   String get finishRun => 'Finish';
@@ -1120,16 +1099,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get runForegroundNotificationText =>
       'Recording your route even when your phone is locked.';
-
-  @override
-  String runMinimumDistanceProgress(int current, int minimum) {
-    return '$current / $minimum m minimum';
-  }
-
-  @override
-  String runReturnToStart(int distance) {
-    return 'Return to the starting point to close the loop ($distance m)';
-  }
 
   @override
   String areaSquareKilometers(String value) {
@@ -1296,10 +1265,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubAdminBadge => 'Admin';
 
   @override
-  String get clubZonesStat => 'ZONES';
+  String get clubZonesStat => 'Zones';
 
   @override
-  String get clubTotalKmStat => 'TOTAL KM';
+  String get clubTotalKmStat => 'Total km';
 
   @override
   String get clubChatAction => 'Chat';
@@ -1409,7 +1378,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubChatTitle => 'Club chat';
 
   @override
-  String get clubChatEmpty => 'Be the first to write 👋';
+  String get clubChatEmpty => 'Be the first to write';
 
   @override
   String get clubChatMessageHint => 'Write a message…';
@@ -1802,4 +1771,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get greatAction => 'Great';
+
+  @override
+  String get mapYourTerritory => 'Your territory';
+
+  @override
+  String get mapNoTerritoryTitle => 'No territory yet';
+
+  @override
+  String get mapNoTerritoryHint =>
+      'Head out, return to your starting point and the area you circle is yours.';
+
+  @override
+  String zonesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zones',
+      one: '1 zone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get runCloseLoop => 'Close the loop';
+
+  @override
+  String runDistanceToStart(String distance) {
+    return '$distance m to the start';
+  }
+
+  @override
+  String runMinimumLeft(String distance) {
+    return '$distance m to go before you can close it';
+  }
+
+  @override
+  String get runPaused => 'Paused';
+
+  @override
+  String get runPauseAction => 'Pause run';
+
+  @override
+  String get runResumeAction => 'Resume run';
+
+  @override
+  String get runCapturing => 'Claiming your territory…';
+
+  @override
+  String get runWaitingGps => 'Looking for a GPS signal…';
+
+  @override
+  String get runFinishTitle => 'Finish the run?';
+
+  @override
+  String get runFinishBody =>
+      'The loop isn\'t closed. Your run will be saved, but you won\'t conquer the area.';
+
+  @override
+  String get runKeepRunning => 'Keep running';
+
+  @override
+  String get rankingYou => 'You';
+
+  @override
+  String get medalsTitle => 'Medals';
+
+  @override
+  String get medalLocked => 'Not earned yet';
+
+  @override
+  String medalUnlockedOn(String date) {
+    return 'Earned on $date';
+  }
+
+  @override
+  String get rarityCommon => 'Common';
+
+  @override
+  String get rarityUncommon => 'Uncommon';
+
+  @override
+  String get rarityRare => 'Rare';
+
+  @override
+  String get rarityEpic => 'Epic';
+
+  @override
+  String get rarityLegendary => 'Legendary';
+
+  @override
+  String starsSemantics(int stars) {
+    return '$stars out of 5 stars';
+  }
+
+  @override
+  String get seeAllAction => 'See all';
 }

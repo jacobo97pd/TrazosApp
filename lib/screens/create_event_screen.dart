@@ -7,10 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
+import '../widgets/trazo.dart';
 
 class CreateEventScreen extends ConsumerStatefulWidget {
   const CreateEventScreen({super.key});
@@ -159,26 +161,30 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
           // Fecha y hora
           InkWell(
             onTap: _pickDate,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(10),
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF45433F)),
               ),
               child: Row(
                 children: [
                   const Icon(Icons.schedule_rounded,
                       color: AppColors.textSecondary),
                   const SizedBox(width: 12),
-                  Text(
-                      DateFormat.yMMMEd(l.localeName)
-                          .add_jm()
-                          .format(_dateTime),
-                      style: AppTextStyles.bodyLarge),
-                  const Spacer(),
-                  Text(l.changeAction, style: AppTextStyles.labelLarge),
+                  Expanded(
+                    child: Text(
+                        DateFormat.yMMMEd(l.localeName)
+                            .add_jm()
+                            .format(_dateTime),
+                        style: AppTextStyles.bodyLarge),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(l.changeAction,
+                      style: AppTextStyles.labelLarge
+                          .copyWith(color: AppColors.accent)),
                 ],
               ),
             ),
@@ -199,7 +205,6 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
           SwitchListTile(
             value: _isPublic,
             onChanged: (v) => setState(() => _isPublic = v),
-            activeThumbColor: AppColors.accent,
             contentPadding: EdgeInsets.zero,
             title: Text(l.eventPublishGeneralBoard),
             subtitle:
@@ -208,7 +213,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
           const SizedBox(height: 24),
 
           ElevatedButton(
-            onPressed: _saving ? null : _submit,
+            onPressed: conToque(_saving ? null : _submit, Haptica.accion),
             child: _saving
                 ? const SizedBox(
                     width: 20,
@@ -241,7 +246,7 @@ class _ImagePickerTile extends StatelessWidget {
       return Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(10),
             child: Image.memory(
               bytes!,
               height: 170,
@@ -253,10 +258,11 @@ class _ImagePickerTile extends StatelessWidget {
             top: 8,
             right: 8,
             child: Material(
-              color: Colors.black54,
+              color: AppColors.background,
               shape: const CircleBorder(),
               child: IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                icon: const Icon(Icons.close_rounded,
+                    color: AppColors.textPrimary),
                 onPressed: onRemove,
                 tooltip: l.removeImage,
               ),
@@ -267,20 +273,19 @@ class _ImagePickerTile extends StatelessWidget {
     }
     return InkWell(
       onTap: onPick,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         height: 120,
         decoration: BoxDecoration(
           color: AppColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFF45433F)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.add_photo_alternate_outlined,
-                color: AppColors.textSecondary, size: 30),
-            const SizedBox(height: 8),
+            const RenderTrazos('salida', alto: 74),
+            const SizedBox(height: 6),
             Text(l.addOptionalCover, style: AppTextStyles.caption),
           ],
         ),

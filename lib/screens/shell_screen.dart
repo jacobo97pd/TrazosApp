@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/trazo.dart';
 
 class ShellScreen extends StatelessWidget {
   const ShellScreen({super.key, required this.child});
@@ -16,8 +18,8 @@ class ShellScreen extends StatelessWidget {
       path: AppRoutes.map
     ),
     (
-      icon: Icons.dynamic_feed_outlined,
-      activeIcon: Icons.dynamic_feed_rounded,
+      icon: Icons.forum_outlined,
+      activeIcon: Icons.forum_rounded,
       path: AppRoutes.board
     ),
     (
@@ -69,27 +71,129 @@ class ShellScreen extends StatelessWidget {
       l.navClub,
     ];
     return Scaffold(
+      // La barra flota: el contenido pasa por debajo y cada pantalla deja su
+      // hueco con MediaQuery.paddingOf(context).bottom.
+      extendBody: true,
       body: child,
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          backgroundColor: AppColors.surface,
-          indicatorColor: AppColors.accent.withValues(alpha: 0.18),
-          selectedIndex: idx,
-          onDestinationSelected: (i) => context.go(_tabs[i].path),
-          destinations: _tabs.indexed
-              .map((entry) => NavigationDestination(
-                    icon: Icon(entry.$2.icon, color: AppColors.textSecondary),
-                    selectedIcon:
-                        Icon(entry.$2.activeIcon, color: AppColors.accent),
-                    label: labels[entry.$1],
-                  ))
-              .toList(),
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        child: Material(
+          color: AppColors.surfaceAlt,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFF34343A)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Row(
+            children: [
+              for (final (i, tab) in _tabs.indexed)
+                Expanded(
+                  child: _Pestana(
+                    icono: i == idx ? tab.activeIcon : tab.icon,
+                    texto: labels[i],
+                    activa: i == idx,
+                    onTap: () {
+                      if (i != idx) Haptica.seleccion();
+                      context.go(tab.path);
+                    },
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _Pestana extends StatelessWidget {
+  const _Pestana({
+    required this.icono,
+    required this.texto,
+    required this.activa,
+    required this.onTap,
+  });
+
+  final IconData icono;
+  final String texto;
+  final bool activa;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = activa ? AppColors.textPrimary : AppColors.textSecondary;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: activa,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 62),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Línea roja con nodo sobre la pestaña activa.
+                AnimatedContainer(
+                  duration:
+                      Duration(milliseconds: sinMovimiento(context) ? 0 : 220),
+                  curve: Curves.easeOutCubic,
+                  width: activa ? 34 : 0,
+                  height: 7,
+                  child: activa
+                      ? const CustomPaint(painter: _Marca())
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(height: 5),
+                Icon(icono,
+                    size: 23,
+                    color: activa ? AppColors.accent : AppColors.textSecondary),
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(3, 0, 3, 8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      texto,
+                      maxLines: 1,
+                      // Cinco pestañas en 320 px: más escala las desigualaría.
+                      textScaler: MediaQuery.textScalerOf(context)
+                          .clamp(maxScaleFactor: 1.1),
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: color,
+                        fontSize: 12.5,
+                        height: 1.1,
+                        fontVariations: [
+                          const FontVariation('wdth', 82),
+                          FontVariation('wght', activa ? 700 : 500),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Marca extends CustomPainter {
+  const _Marca();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = AppColors.trazo
+      ..strokeWidth = 3;
+    canvas.drawLine(const Offset(0, 1.5), Offset(size.width, 1.5), p);
+    canvas.drawCircle(Offset(size.width / 2, 2.5), 4, p);
+  }
+
+  @override
+  bool shouldRepaint(_Marca oldDelegate) => false;
 }

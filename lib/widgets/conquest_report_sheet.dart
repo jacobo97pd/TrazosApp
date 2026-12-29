@@ -13,6 +13,7 @@ Future<ReportConquestPostResult?> showConquestReportSheet(
 }) =>
     showModalBottomSheet<ReportConquestPostResult>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _ConquestReportSheet(postId: postId),
@@ -79,7 +80,9 @@ class _ConquestReportSheetState extends ConsumerState<_ConquestReportSheet> {
           20,
           8,
           20,
-          MediaQuery.viewInsetsOf(context).bottom + 20,
+          MediaQuery.viewInsetsOf(context).bottom +
+              MediaQuery.paddingOf(context).bottom +
+              20,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -90,7 +93,7 @@ class _ConquestReportSheetState extends ConsumerState<_ConquestReportSheet> {
                 Expanded(
                   child: Text(
                     l.reportPostAction,
-                    style: AppTextStyles.headlineMedium,
+                    style: AppTextStyles.headlineLarge,
                   ),
                 ),
                 IconButton(

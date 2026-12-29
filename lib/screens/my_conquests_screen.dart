@@ -12,6 +12,7 @@ import '../l10n/conquest_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../services/analytics_service.dart';
 import '../widgets/conquest_post_card.dart';
+import '../widgets/trazo.dart';
 
 class MyConquestsScreen extends ConsumerStatefulWidget {
   const MyConquestsScreen({super.key});
@@ -43,9 +44,7 @@ class _MyConquestsScreenState extends ConsumerState<MyConquestsScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(l.myConquestsTitle)),
       body: postsAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
-        ),
+        loading: () => const TrazoCargando(),
         error: (error, _) => _ErrorState(
           message: l.myConquestsLoadError,
           onRetry: () => ref.invalidate(myPostsProvider),
@@ -176,27 +175,11 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.landscape_outlined,
-              size: 52,
-              color: AppColors.textDisabled,
-            ),
-            const SizedBox(height: 12),
-            Text(l.myConquestsEmptyTitle, style: AppTextStyles.titleMedium),
-            const SizedBox(height: 6),
-            Text(
-              l.myConquestsEmptyDescription,
-              style: AppTextStyles.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    return EstadoVacioCentrado(
+      child: EstadoVacio(
+        titulo: l.myConquestsEmptyTitle,
+        detalle: l.myConquestsEmptyDescription,
+        render: 'camara',
       ),
     );
   }
@@ -210,17 +193,10 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(message, style: AppTextStyles.bodyMedium),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
-          ],
-        ),
+    return EstadoVacioCentrado(
+      child: EstadoVacio(
+        titulo: message,
+        accion: OutlinedButton(onPressed: onRetry, child: Text(l.retryAction)),
       ),
     );
   }

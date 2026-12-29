@@ -1,27 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../core/theme.dart';
+import '../l10n/app_localizations.dart';
 
-/// Muestra las estrellas de corredor (1..5) rellenas según el rango.
+/// Estrellas de corredor (1..5), en rojo esmaltado las conseguidas.
 class StarRating extends StatelessWidget {
-  const StarRating({super.key, required this.stars, this.size = 16, this.color});
+  const StarRating({super.key, required this.stars, this.size = 16});
   final int stars;
   final double size;
-  final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    final c = color ?? AppColors.gold;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 1; i <= 5; i++)
-          Icon(
-            i <= stars ? Icons.star_rounded : Icons.star_outline_rounded,
-            size: size,
-            color: i <= stars ? c : AppColors.border,
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+        label: AppLocalizations.of(context).starsSemantics(stars),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              Image.asset(
+                'assets/renders/${i <= stars ? 'estrella' : 'estrella_vacia'}.webp',
+                width: size,
+                height: size,
+                filterQuality: FilterQuality.medium,
+                excludeFromSemantics: true,
+              ),
+          ],
+        ),
+      );
 }

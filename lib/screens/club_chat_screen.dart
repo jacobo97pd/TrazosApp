@@ -2,12 +2,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_formatters.dart';
 import '../models/chat_message.dart';
 import '../providers/auth_provider.dart';
 import '../providers/club_chat_provider.dart';
+import '../widgets/trazo.dart';
 
 class ClubChatScreen extends ConsumerStatefulWidget {
   const ClubChatScreen({super.key});
@@ -29,6 +31,7 @@ class _ClubChatScreenState extends ConsumerState<ClubChatScreen> {
   Future<void> _send(String clubId, String senderName) async {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _sending) return;
+    Haptica.toque();
     setState(() => _sending = true);
     _ctrl.clear();
     try {
@@ -74,13 +77,13 @@ class _MessageList extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final async = ref.watch(clubMessagesProvider(clubId));
     return async.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent)),
-      error: (e, _) => Center(child: Text(l.errorWithDetails(e.toString()))),
+      loading: () => const TrazoCargando(),
+      error: (e, _) => EstadoVacioCentrado(
+          child: EstadoVacio(titulo: l.errorWithDetails(e.toString()))),
       data: (messages) {
         if (messages.isEmpty) {
-          return Center(
-            child: Text(l.clubChatEmpty, style: AppTextStyles.caption),
+          return EstadoVacioCentrado(
+            child: EstadoVacio(titulo: l.clubChatEmpty, render: 'chat'),
           );
         }
         return ListView.builder(
@@ -108,7 +111,8 @@ class _Bubble extends StatelessWidget {
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 280),
+        constraints:
+            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
@@ -126,7 +130,7 @@ class _Bubble extends StatelessWidget {
             if (!mine)
               Text(localizedRunnerName(l, message.senderName),
                   style: AppTextStyles.labelMedium
-                      .copyWith(color: AppColors.cyan)),
+                      .copyWith(color: AppColors.textSecondary)),
             if (!mine) const SizedBox(height: 2),
             Text(message.text,
                 style: AppTextStyles.bodyMedium.copyWith(
@@ -171,6 +175,7 @@ class _Composer extends StatelessWidget {
           IconButton.filled(
             onPressed: sending ? null : onSend,
             icon: const Icon(Icons.send_rounded),
+            tooltip: l.clubChatMessageHint,
             style: IconButton.styleFrom(
               backgroundColor: AppColors.accent,
               foregroundColor: AppColors.onAccent,

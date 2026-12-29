@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../social/runner_connection.dart';
 import '../social/social_providers.dart';
+import '../widgets/trazo.dart';
 
 class BlockedRunnersScreen extends ConsumerStatefulWidget {
   const BlockedRunnersScreen({super.key, this.currentUserId});
@@ -80,9 +81,7 @@ class _BlockedRunnersScreenState extends ConsumerState<BlockedRunnersScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(l.blockedRunnersTitle)),
       body: connections.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
-        ),
+        loading: () => const TrazoCargando(),
         error: (_, __) => _LoadError(
           onRetry: () => ref.invalidate(myConnectionsProvider),
         ),
@@ -135,8 +134,6 @@ class _BlockedRunnerTile extends ConsumerWidget {
     final displayName = user?.displayName.trim().isNotEmpty == true
         ? user!.displayName.trim()
         : l.runnerFallbackName;
-    final photoUrl = user?.photoUrl?.trim();
-    final initial = displayName[0].toUpperCase();
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -144,13 +141,8 @@ class _BlockedRunnerTile extends ConsumerWidget {
         image: true,
         label: l.blockedRunnersAvatarSemantics(displayName),
         excludeSemantics: true,
-        child: CircleAvatar(
-          backgroundColor: AppColors.surfaceAlt,
-          foregroundImage: photoUrl == null || photoUrl.isEmpty
-              ? null
-              : NetworkImage(photoUrl),
-          child: Text(initial, style: AppTextStyles.labelLarge),
-        ),
+        child:
+            AvatarTrazos(nombre: displayName, foto: user?.photoUrl, size: 46),
       ),
       title: Text(displayName, style: AppTextStyles.bodyLarge),
       subtitle: Text(l.blockedRunnersRelationshipSubtitle),
@@ -174,31 +166,11 @@ class _EmptyBlockedRunners extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.person_off_outlined,
-              size: 52,
-              color: AppColors.textDisabled,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l.blockedRunnersEmptyTitle,
-              style: AppTextStyles.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l.blockedRunnersEmptyBody,
-              style: AppTextStyles.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+    return EstadoVacioCentrado(
+      child: EstadoVacio(
+        titulo: l.blockedRunnersEmptyTitle,
+        detalle: l.blockedRunnersEmptyBody,
+        render: 'candado',
       ),
     );
   }
@@ -212,23 +184,12 @@ class _LoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l.blockedRunnersLoadError,
-              style: AppTextStyles.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: onRetry,
-              child: Text(l.blockedRunnersRetryAction),
-            ),
-          ],
+    return EstadoVacioCentrado(
+      child: EstadoVacio(
+        titulo: l.blockedRunnersLoadError,
+        accion: OutlinedButton(
+          onPressed: onRetry,
+          child: Text(l.blockedRunnersRetryAction),
         ),
       ),
     );

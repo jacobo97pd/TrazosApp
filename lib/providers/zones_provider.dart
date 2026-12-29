@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
 import '../models/zone_model.dart';
 import '../widgets/adaptive_map.dart';
+import 'auth_provider.dart';
 
 // Stream de todos los territorios.
 final zonesProvider = StreamProvider.autoDispose<List<ZoneModel>>((ref) {
@@ -24,12 +25,13 @@ typedef _Ring = ({List<MapPoint> outer, List<List<MapPoint>> holes});
 // territorio puede ser un multipolígono → varios MapPolygonData.
 final zonePolygonsProvider = Provider.autoDispose<List<MapPolygonData>>((ref) {
   final zonesAsync = ref.watch(zonesProvider);
+  final uid = ref.watch(authStateProvider).valueOrNull?.uid;
 
   return zonesAsync.maybeWhen(
     data: (zones) {
       final out = <MapPolygonData>[];
       for (final zone in zones) {
-        final color = _zoneColor(zone);
+        final color = _zoneColor(zone, uid);
         final fillAlpha = zone.isFree ? 0.10 : 0.34;
         final rings = _parseGeometry(zone.geometryJson);
         for (var i = 0; i < rings.length; i++) {
@@ -62,6 +64,7 @@ typedef ZoneMarker = ({
 // Un marcador por territorio con dueño, colocado en su centro.
 final zoneMarkersProvider = Provider.autoDispose<List<ZoneMarker>>((ref) {
   final zonesAsync = ref.watch(zonesProvider);
+  final uid = ref.watch(authStateProvider).valueOrNull?.uid;
 
   return zonesAsync.maybeWhen(
     data: (zones) {
@@ -80,7 +83,7 @@ final zoneMarkersProvider = Provider.autoDispose<List<ZoneMarker>>((ref) {
           ownerId: ownerId,
           ownerName: zone.ownerName ?? 'Runner',
           photoUrl: zone.ownerPhotoUrl,
-          color: _zoneColor(zone),
+          color: _zoneColor(zone, uid),
           center: _centroid(outer),
         ));
       }
@@ -130,11 +133,11 @@ List<_Ring> _parseGeometry(String json) {
   return const [];
 }
 
-// Color del territorio. Los libres (sin dueño, caso raro) usan el acento; los
-// tomados, el color del tipo de dueño.
-Color _zoneColor(ZoneModel zone) {
-  if (zone.isFree) return AppColors.accent;
+// Color del territorio. Rojo solo para el propio; los rivales, gris;
+// los de club, hueso; los que están a punto de caducar, latón.
+Color _zoneColor(ZoneModel zone, String? uid) {
+  if (zone.isFree) return AppColors.zoneFree;
   if (zone.isExpiring) return AppColors.zoneExpiring;
   if (zone.ownerType == OwnerType.club) return AppColors.zoneClub;
-  return AppColors.zoneOwned;
+  return zone.ownerId == uid ? AppColors.zoneOwned : AppColors.zoneRival;
 }

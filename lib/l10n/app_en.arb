@@ -91,7 +91,7 @@
   "@eventDeleteConfirmation": {
     "placeholders": { "title": { "type": "String" } }
   },
-  "eventFeaturedBadge": "FEATURED",
+  "eventFeaturedBadge": "Featured",
   "eventEnded": "Event ended",
   "eventAttendingLeave": "Attending · Leave",
   "eventJoin": "Join",
@@ -129,17 +129,14 @@
   "runnersRemoveConnection": "Remove connection",
   "runnersBlock": "Block",
 
-  "rankingRunClubsTab": "RUNCLUBS",
-  "rankingSoloTab": "SOLO",
-  "rankingHeroTagline": "COMPETE. IMPROVE. CONQUER.",
+  "rankingRunClubsTab": "RunClubs",
+  "rankingSoloTab": "Solo",
   "rankingTerritoryArea": "{area} territory",
   "@rankingTerritoryArea": {
     "placeholders": { "area": { "type": "String" } }
   },
-  "rankingTotalDistance": "TOTAL DISTANCE",
   "rankingKilometersUnit": "km",
-  "rankingRestTitle": "REST OF THE RANKING",
-  "rankingViewAll": "VIEW ALL",
+  "rankingRestTitle": "Rest of the ranking",
   "rankingBattleTopTen": "The battle for the top 10 has just begun.",
   "rankingEmptyTitle": "There are no champions yet",
   "rankingEmptySubtitle": "Go for a run and conquer your first zone.",
@@ -266,14 +263,11 @@
   "profileNoUserData": "No user data",
   "profileSignOutDialogTitle": "Sign out?",
   "profileSignOutDialogBody": "You'll need to sign in again to continue.",
-  "profileZonesStatLabel": "ZONES",
-  "profileTotalKilometersStatLabel": "TOTAL KM",
-  "profileLevelStatLabel": "LEVEL",
+  "profileZonesStatLabel": "Zones",
+  "profileTotalKilometersStatLabel": "Total km",
   "profileMyConquestsTitle": "My conquests",
   "profileMyConquestsSubtitle": "Posts, memories and stories",
   "profileBlockedRunnersSubtitle": "Review and manage your blocks",
-  "profileRecentRunsTitle": "Recent runs",
-  "profileRunHistoryComingSoon": "Coming soon — run history",
   "profilePendingFollowRequests": "{count, plural, =0{No pending requests} =1{1 pending request} other{{count} pending requests}}",
   "@profilePendingFollowRequests": {
     "placeholders": { "count": { "type": "int" } }
@@ -329,7 +323,7 @@
   "@runnerProfilePrivateLevel": {
     "placeholders": { "level": { "type": "int" } }
   },
-  "runnerProfileTerritoryStatLabel": "TERRITORY",
+  "runnerProfileTerritoryStatLabel": "Territory",
   "runnerProfilePrivateAccountTitle": "This account is private",
   "runnerProfilePrivateAccountBody": "Follow this runner to see their conquests and stories.",
   "runnerProfileFollowRequestedAction": "Requested",
@@ -423,29 +417,17 @@
   "achievementUnknownName": "Unknown achievement",
   "achievementUnknownDescription": "Details unavailable.",
 
-  "mapConquerSubtitle": "Conquer zones and compete to be the best",
   "runAction": "Run",
   "navMap": "Map",
   "navRanking": "Ranking",
   "navProfile": "Profile",
   "navClub": "Club",
-  "runTimeStat": "TIME",
+  "runTimeStat": "Time",
   "runDistanceStat": "KM",
-  "runPaceStat": "PACE",
+  "runPaceStat": "Pace per km",
   "finishRun": "Finish",
   "runForegroundNotificationTitle": "TRAZOS · run in progress",
   "runForegroundNotificationText": "Recording your route even when your phone is locked.",
-  "runMinimumDistanceProgress": "{current} / {minimum} m minimum",
-  "@runMinimumDistanceProgress": {
-    "placeholders": {
-      "current": { "type": "int" },
-      "minimum": { "type": "int" }
-    }
-  },
-  "runReturnToStart": "Return to the starting point to close the loop ({distance} m)",
-  "@runReturnToStart": {
-    "placeholders": { "distance": { "type": "int" } }
-  },
   "areaSquareKilometers": "{value} km²",
   "@areaSquareKilometers": {
     "placeholders": { "value": { "type": "String" } }
@@ -514,8 +496,8 @@
     }
   },
   "clubAdminBadge": "Admin",
-  "clubZonesStat": "ZONES",
-  "clubTotalKmStat": "TOTAL KM",
+  "clubZonesStat": "Zones",
+  "clubTotalKmStat": "Total km",
   "clubChatAction": "Chat",
   "clubEventsAction": "Events",
   "leaveClubAction": "Leave club",
@@ -562,7 +544,7 @@
   "clubEventsEmptyTitle": "No events yet",
   "clubEventsEmptyDescription": "Create one with the button below and make plans with your club.",
   "clubChatTitle": "Club chat",
-  "clubChatEmpty": "Be the first to write 👋",
+  "clubChatEmpty": "Be the first to write",
   "clubChatMessageHint": "Write a message…",
 
   "eventTitleLocationRequired": "Add at least a title and location.",
@@ -731,5 +713,36 @@
   "@newAchievement": {
     "placeholders": { "name": { "type": "String" } }
   },
-  "greatAction": "Great"
+  "greatAction": "Great",
+  "mapYourTerritory": "Your territory",
+  "mapNoTerritoryTitle": "No territory yet",
+  "mapNoTerritoryHint": "Head out, return to your starting point and the area you circle is yours.",
+  "zonesCount": "{count, plural, =1{1 zone} other{{count} zones}}",
+  "@zonesCount": {"placeholders": {"count": {"type": "int"}}},
+  "runCloseLoop": "Close the loop",
+  "runDistanceToStart": "{distance} m to the start",
+  "@runDistanceToStart": {"placeholders": {"distance": {"type": "String"}}},
+  "runMinimumLeft": "{distance} m to go before you can close it",
+  "@runMinimumLeft": {"placeholders": {"distance": {"type": "String"}}},
+  "runPaused": "Paused",
+  "runPauseAction": "Pause run",
+  "runResumeAction": "Resume run",
+  "runCapturing": "Claiming your territory…",
+  "runWaitingGps": "Looking for a GPS signal…",
+  "runFinishTitle": "Finish the run?",
+  "runFinishBody": "The loop isn't closed. Your run will be saved, but you won't conquer the area.",
+  "runKeepRunning": "Keep running",
+  "rankingYou": "You",
+  "medalsTitle": "Medals",
+  "medalLocked": "Not earned yet",
+  "medalUnlockedOn": "Earned on {date}",
+  "@medalUnlockedOn": {"placeholders": {"date": {"type": "String"}}},
+  "rarityCommon": "Common",
+  "rarityUncommon": "Uncommon",
+  "rarityRare": "Rare",
+  "rarityEpic": "Epic",
+  "rarityLegendary": "Legendary",
+  "starsSemantics": "{stars} out of 5 stars",
+  "@starsSemantics": {"placeholders": {"stars": {"type": "int"}}},
+  "seeAllAction": "See all"
 }

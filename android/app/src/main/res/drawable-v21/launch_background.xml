@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Arranque en tinta lisa: el trazo lo dibuja SplashScreen en Flutter. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black" />
     <item>
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/splash_fondo" />
+        <color android:color="#0A0A0B" />
     </item>
 </layer-list>

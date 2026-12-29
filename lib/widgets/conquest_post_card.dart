@@ -7,6 +7,7 @@ import '../conquest/conquest_interaction.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_formatters.dart';
+import 'trazo.dart';
 
 class ConquestPostCard extends StatelessWidget {
   const ConquestPostCard({
@@ -28,13 +29,17 @@ class ConquestPostCard extends StatelessWidget {
   final bool showActions;
   final bool useThumbnail;
 
+  bool get _sinFoto =>
+      (item.post.mediaUrl ?? '').isEmpty &&
+      (!useThumbnail || (item.post.thumbnailUrl ?? '').isEmpty);
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final post = item.post;
     final authorName = localizedRunnerName(l, item.author.displayName);
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -99,19 +104,12 @@ class ConquestPostCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     placeholder: (_, __) => const SizedBox(
                       height: 260,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.accent,
-                        ),
-                      ),
+                      child: TrazoCargando(),
                     ),
                     errorWidget: (_, __, ___) => const SizedBox(
                       height: 160,
                       child: Center(
-                        child: Icon(
-                          Icons.broken_image_outlined,
-                          color: AppColors.textDisabled,
-                        ),
+                        child: RenderTrazos('corte', alto: 120),
                       ),
                     ),
                   ),
@@ -120,7 +118,7 @@ class ConquestPostCard extends StatelessWidget {
                 post.zoneNameSnapshot.isNotEmpty ||
                 post.distanceSnapshot > 0)
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+                padding: EdgeInsets.fromLTRB(14, 12, 14, showActions ? 4 : 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -130,7 +128,19 @@ class ConquestPostCard extends StatelessWidget {
                         (post.zoneNameSnapshot.isNotEmpty ||
                             post.distanceSnapshot > 0))
                       const SizedBox(height: 10),
-                    _PostMetadata(item: item),
+                    if (_sinFoto &&
+                        (post.zoneNameSnapshot.isNotEmpty ||
+                            post.distanceSnapshot > 0))
+                      Row(
+                        children: [
+                          Expanded(child: _PostMetadata(item: item)),
+                          const SizedBox(width: 12),
+                          RenderTrazos(renderDeZona(post.distanceSnapshot),
+                              ancho: 116),
+                        ],
+                      )
+                    else
+                      _PostMetadata(item: item),
                   ],
                 ),
               ),
@@ -240,7 +250,7 @@ class _PostMetadata extends StatelessWidget {
         l.durationMinutes((post.durationSnapshot / 60).round()),
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
-    return Text(parts.join(' · '), style: AppTextStyles.caption);
+    return Text(parts.join(' · '), style: AppTextStyles.titleLarge);
   }
 }
 
@@ -254,20 +264,12 @@ class _AuthorAvatar extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final displayName =
         name.trim().isEmpty ? l.runnerFallbackName : name.trim();
-    final initial = displayName[0].toUpperCase();
     return Semantics(
       container: true,
       image: true,
       label: l.avatarSemantics(displayName),
       excludeSemantics: true,
-      child: CircleAvatar(
-        radius: 20,
-        backgroundColor: AppColors.surfaceAlt,
-        foregroundImage: photoUrl == null || photoUrl!.isEmpty
-            ? null
-            : NetworkImage(photoUrl!),
-        child: Text(initial, style: AppTextStyles.titleMedium),
-      ),
+      child: AvatarTrazos(nombre: displayName, foto: photoUrl, size: 42),
     );
   }
 }
@@ -305,7 +307,7 @@ class _ActionButton extends StatelessWidget {
         style: TextButton.styleFrom(
           foregroundColor: color,
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(48, 48),
         ),
         icon: Icon(icon, size: 19, color: color),
         label: Text(label,
@@ -324,12 +326,12 @@ class _StoryBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.accent.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         l.storyBadge,
-        style: AppTextStyles.labelMedium.copyWith(color: AppColors.accent),
+        style: AppTextStyles.labelMedium,
       ),
     );
   }

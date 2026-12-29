@@ -4,11 +4,13 @@ import 'package:intl/intl.dart';
 
 import '../conquest/conquest_interaction.dart';
 import '../conquest/conquest_interaction_providers.dart';
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_formatters.dart';
 import '../providers/auth_provider.dart';
 import '../services/analytics_service.dart';
+import 'trazo.dart';
 
 Future<void> showConquestCommentsSheet(
   BuildContext context, {
@@ -18,6 +20,7 @@ Future<void> showConquestCommentsSheet(
 }) =>
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => FractionallySizedBox(
@@ -60,6 +63,7 @@ class _ConquestCommentsSheetState
 
   Future<void> _send() async {
     if (_sending) return;
+    Haptica.toque();
     final l = AppLocalizations.of(context);
     setState(() => _sending = true);
     try {
@@ -121,7 +125,7 @@ class _ConquestCommentsSheetState
                 Expanded(
                   child: Text(
                     l.commentsTitle,
-                    style: AppTextStyles.headlineMedium,
+                    style: AppTextStyles.headlineLarge,
                   ),
                 ),
                 IconButton(
@@ -135,22 +139,16 @@ class _ConquestCommentsSheetState
           const Divider(),
           Expanded(
             child: comments.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.accent),
-              ),
-              error: (_, __) => Center(
-                child: Text(
-                  l.commentsLoadError,
-                  style: AppTextStyles.caption,
-                ),
+              loading: () => const TrazoCargando(),
+              error: (_, __) => EstadoVacioCentrado(
+                child: EstadoVacio(titulo: l.commentsLoadError, compacto: true),
               ),
               data: (items) => items.isEmpty
-                  ? Center(
-                      child: Text(
-                        l.commentsEmpty,
-                        style: AppTextStyles.caption,
-                      ),
-                    )
+                  ? EstadoVacioCentrado(
+                      child: EstadoVacio(
+                          titulo: l.commentsEmpty,
+                          render: 'chat',
+                          compacto: true))
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       itemCount: items.length,
@@ -168,7 +166,8 @@ class _ConquestCommentsSheetState
           ),
           const Divider(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            padding: EdgeInsets.fromLTRB(
+                12, 10, 12, MediaQuery.paddingOf(context).bottom + 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -216,15 +215,9 @@ class _CommentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final authorName = localizedRunnerName(l, comment.authorName);
-    final initial = authorName[0].toUpperCase();
     return ListTile(
-      leading: CircleAvatar(
-        foregroundImage:
-            comment.authorPhotoUrl == null || comment.authorPhotoUrl!.isEmpty
-                ? null
-                : NetworkImage(comment.authorPhotoUrl!),
-        child: Text(initial),
-      ),
+      leading: AvatarTrazos(
+          nombre: authorName, foto: comment.authorPhotoUrl, size: 40),
       title: Row(
         children: [
           Expanded(

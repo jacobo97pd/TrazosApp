@@ -7,7 +7,7 @@ import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../social/follow_providers.dart';
 import '../social/social_providers.dart';
-import '../widgets/avatar_marker.dart';
+import '../widgets/trazo.dart';
 
 /// Lista de seguidores y seguidos de un corredor (estilo Instagram).
 class FollowListScreen extends StatelessWidget {
@@ -65,14 +65,13 @@ class _RunnerIdList extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final ids = ref.watch(provider);
     return ids.when(
-      loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.accent)),
-      error: (_, __) => Center(
-        child: Text(l.followListLoadError, style: AppTextStyles.caption),
-      ),
+      loading: () => const TrazoCargando(),
+      error: (_, __) => EstadoVacioCentrado(
+          child: EstadoVacio(titulo: l.followListLoadError)),
       data: (list) {
         if (list.isEmpty) {
-          return Center(child: Text(emptyText, style: AppTextStyles.caption));
+          return EstadoVacioCentrado(
+              child: EstadoVacio(titulo: emptyText, render: 'gente'));
         }
         return ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -98,18 +97,12 @@ class RunnerTile extends ConsumerWidget {
     final name = (user?.displayName.trim().isNotEmpty ?? false)
         ? user!.displayName.trim()
         : l.runnerFallbackName;
-    final photo = user?.photoUrl?.trim();
-    final hasPhoto = photo != null && photo.isNotEmpty;
 
     return ListTile(
       onTap: () => context.push('${AppRoutes.runner}/$uid'),
-      leading: CircleAvatar(
-        radius: 22,
-        backgroundColor: AppColors.surfaceAlt,
-        backgroundImage: hasPhoto ? NetworkImage(photo) : null,
-        child: hasPhoto ? null : Text(initialsOf(name)),
-      ),
-      title: Text(name, style: AppTextStyles.bodyLarge),
+      leading: AvatarTrazos(nombre: name, foto: user?.photoUrl, size: 46),
+      minTileHeight: 66,
+      title: Text(name),
       subtitle: user == null
           ? null
           : Text(l.runnerLevel(user.level), style: AppTextStyles.caption),
@@ -130,16 +123,14 @@ class FollowRequestsScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(l.followRequestsTitle)),
       body: requests.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent)),
-        error: (_, __) => Center(
-          child: Text(l.followRequestsLoadError, style: AppTextStyles.caption),
-        ),
+        loading: () => const TrazoCargando(),
+        error: (_, __) => EstadoVacioCentrado(
+            child: EstadoVacio(titulo: l.followRequestsLoadError)),
         data: (list) {
           if (list.isEmpty) {
-            return Center(
-              child: Text(l.followRequestsEmpty, style: AppTextStyles.caption),
-            );
+            return EstadoVacioCentrado(
+                child: EstadoVacio(
+                    titulo: l.followRequestsEmpty, render: 'gente'));
           }
           return ListView.builder(
             padding: const EdgeInsets.symmetric(vertical: 8),

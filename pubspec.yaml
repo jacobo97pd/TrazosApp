@@ -2,7 +2,7 @@ name: runrace
 description: Conquista zonas corriendo. Compite, captura, domina.
 publish_to: 'none'
 
-version: 1.0.34+43
+version: 1.0.34+44
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -46,7 +46,6 @@ dependencies:
   flutter_secure_storage: ^9.2.2 # almacén seguro para tokens Strava
 
   # ── UI/UX ───────────────────────────────────────────────────────────────────
-  google_fonts: ^6.2.1
   confetti: ^0.7.0               # animación celebración captura
   lottie: ^3.1.2                 # animaciones splash / onboarding
   cached_network_image: ^3.4.1
@@ -55,7 +54,6 @@ dependencies:
   flutter_svg: ^2.0.10+1
   shimmer: ^3.0.0
   image_picker: ^1.1.2          # subir foto de perfil
-  video_player: ^2.9.2          # vídeo de fondo del login
 
   # ── Utilidades ──────────────────────────────────────────────────────────────
   intl: ^0.20.2
@@ -88,22 +86,16 @@ flutter:
     - assets/images/
     - assets/lottie/
     - assets/icons/
-    - assets/login/
+    - assets/renders/
+    - assets/fonts/Archivo-OFL.txt
     - assets/map_style_dark.json
 
-  # La fuente DMSans se carga vía el paquete `google_fonts` (descarga en runtime),
-  # por lo que no se declara aquí. Si en el futuro quieres empaquetarla offline,
-  # añade los .ttf en assets/fonts/ y descomenta este bloque:
-  # fonts:
-  #   - family: DMSans
-  #     fonts:
-  #       - asset: assets/fonts/DMSans-Regular.ttf
-  #       - asset: assets/fonts/DMSans-Medium.ttf
-  #         weight: 500
-  #       - asset: assets/fonts/DMSans-SemiBold.ttf
-  #         weight: 600
-  #       - asset: assets/fonts/DMSans-Bold.ttf
-  #         weight: 700
+  # Archivo (variable: ejes wdth 62-125 y wght 100-900). Licencia SIL OFL en
+  # assets/fonts/Archivo-OFL.txt. Va empaquetada: nada se descarga en runtime.
+  fonts:
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo-VF.ttf
 
 flutter_launcher_icons:
   android: true

@@ -8,12 +8,15 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_formatters.dart';
 import '../models/club_model.dart';
 import '../providers/auth_provider.dart';
+import '../providers/club_provider.dart';
+import '../widgets/trazo.dart';
 
 class ClubScreen extends ConsumerWidget {
   const ClubScreen({super.key});
@@ -27,9 +30,9 @@ class ClubScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('RunClub')),
       body: userAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.accent)),
-        error: (e, _) => Center(child: Text(l.errorWithDetails(e.toString()))),
+        loading: () => const TrazoCargando(),
+        error: (e, _) => EstadoVacioCentrado(
+            child: EstadoVacio(titulo: l.errorWithDetails(e.toString()))),
         data: (user) {
           if (user == null) return const SizedBox.shrink();
           return user.isInClub
@@ -49,129 +52,96 @@ class _ClubView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final stream = FirebaseFirestore.instance
-        .collection('clubs')
-        .doc(clubId)
-        .withConverter<ClubModel>(
-          fromFirestore: (s, _) => ClubModel.fromFirestore(s),
-          toFirestore: (m, _) => m.toFirestore(),
-        )
-        .snapshots();
+    final clubAsync = ref.watch(clubProvider(clubId));
+    return clubAsync.when(
+      loading: () => const TrazoCargando(),
+      error: (e, _) => EstadoVacioCentrado(
+          child: EstadoVacio(titulo: l.errorWithDetails(e.toString()))),
+      data: (club) => club == null
+          ? EstadoVacioCentrado(child: EstadoVacio(titulo: l.clubNotFound))
+          : _contenido(context, ref, club),
+    );
+  }
 
-    return StreamBuilder<DocumentSnapshot<ClubModel>>(
-      stream: stream,
-      builder: (_, snap) {
-        if (!snap.hasData) {
-          return const Center(
-              child: CircularProgressIndicator(color: AppColors.accent));
-        }
-        final club = snap.data!.data();
-        if (club == null) return Center(child: Text(l.clubNotFound));
+  Widget _contenido(BuildContext context, WidgetRef ref, ClubModel club) {
+    final l = AppLocalizations.of(context);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final isAdmin = uid != null && uid == club.adminId;
 
-        final uid = FirebaseAuth.instance.currentUser?.uid;
-        final isAdmin = uid != null && uid == club.adminId;
-
-        return ListView(
-          padding: const EdgeInsets.all(20),
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+          16, 4, 16, MediaQuery.paddingOf(context).bottom + 24),
+      children: [
+        Row(
           children: [
-            // Header club
-            Row(
-              children: [
-                _ClubAvatar(club: club, canEdit: isAdmin),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(club.name, style: AppTextStyles.headlineLarge),
-                      Text(l.clubCityMemberCount(club.city, club.memberCount),
-                          style: AppTextStyles.caption),
-                    ],
+            _ClubAvatar(club: club, canEdit: isAdmin),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(club.name, style: AppTextStyles.displayMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      l.clubCityMemberCount(club.city, club.memberCount),
+                      if (isAdmin) l.clubAdminBadge,
+                    ].join(' · '),
+                    style: AppTextStyles.caption,
                   ),
-                ),
-                if (isAdmin)
-                  Container(
-                    margin: const EdgeInsets.only(left: 8),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.gold.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(l.clubAdminBadge,
-                        style: AppTextStyles.labelMedium.copyWith(
-                            color: AppColors.gold,
-                            fontWeight: FontWeight.w700)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // Stats
-            Row(children: [
-              Expanded(
-                  child: _ClubStat(
-                      label: l.clubZonesStat,
-                      value: formatLocalizedNumber(l, club.totalZones),
-                      color: AppColors.cyan)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: _ClubStat(
-                      label: l.clubTotalKmStat,
-                      value: formatLocalizedNumber(l, club.totalKm),
-                      color: AppColors.green)),
-            ]),
-            const SizedBox(height: 24),
-
-            // Código de invitación
-            _InviteCodeCard(code: club.inviteCode),
-            const SizedBox(height: 16),
-
-            // Accesos: chat y eventos
-            Row(
-              children: [
-                Expanded(
-                  child: _ClubActionButton(
-                    icon: Icons.chat_bubble_rounded,
-                    label: l.clubChatAction,
-                    color: AppColors.cyan,
-                    onTap: () => context.push(AppRoutes.clubChat),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _ClubActionButton(
-                    icon: Icons.event_rounded,
-                    label: l.clubEventsAction,
-                    color: AppColors.accent,
-                    onTap: () => context.push(AppRoutes.clubEvents),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-
-            // Abandonar club
-            OutlinedButton.icon(
-              onPressed: () => _confirmAndLeave(context, ref, club),
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: Text(l.leaveClubAction),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.accent,
-                side: const BorderSide(color: AppColors.accent, width: 1.5),
+                ],
               ),
             ),
-            if (isAdmin) ...[
-              const SizedBox(height: 8),
-              Text(
-                l.clubAdminLeaveNotice,
-                style: AppTextStyles.caption,
-                textAlign: TextAlign.center,
-              ),
-            ],
           ],
-        );
-      },
+        ),
+        const SizedBox(height: 16),
+        const Center(child: RenderTrazos('club', alto: 190)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: Dato(
+              valor: formatLocalizedNumber(l, club.totalZones),
+              etiqueta: l.clubZonesStat,
+              tamano: 48,
+              color: AppColors.accent,
+            ),
+          ),
+          Expanded(
+            child: Dato(
+              valor: formatLocalizedNumber(l, club.totalKm),
+              etiqueta: l.clubTotalKmStat,
+              tamano: 48,
+            ),
+          ),
+        ]),
+        const SizedBox(height: 24),
+        ElevatedButton.icon(
+          onPressed: conToque(() => context.push(AppRoutes.clubChat)),
+          icon: const Icon(Icons.chat_bubble_rounded, size: 20),
+          label: Text(l.clubChatAction),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: conToque(() => context.push(AppRoutes.clubEvents)),
+          icon: const Icon(Icons.event_rounded, size: 20),
+          label: Text(l.clubEventsAction),
+        ),
+        const SizedBox(height: 24),
+        _InviteCodeCard(code: club.inviteCode),
+        const SizedBox(height: 28),
+        TextButton.icon(
+          onPressed: () => _confirmAndLeave(context, ref, club),
+          icon: const Icon(Icons.logout_rounded, size: 18),
+          label: Text(l.leaveClubAction),
+          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+        ),
+        if (isAdmin)
+          Text(
+            l.clubAdminLeaveNotice,
+            style: AppTextStyles.caption,
+            textAlign: TextAlign.center,
+          ),
+      ],
     );
   }
 }
@@ -187,7 +157,7 @@ class _ClubAvatar extends ConsumerStatefulWidget {
 }
 
 class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
-  static const double _size = 64;
+  static const double _size = 72;
   bool _uploading = false;
 
   Future<void> _pickAndUpload() async {
@@ -224,33 +194,12 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
 
   @override
   Widget build(BuildContext context) {
-    final url = widget.club.logoUrl;
-    final name = widget.club.name;
-    final initials =
-        (name.length >= 2 ? name.substring(0, 2) : name).toUpperCase();
-
     return GestureDetector(
       onTap: widget.canEdit ? _pickAndUpload : null,
       child: Stack(
         children: [
-          Container(
-            width: _size,
-            height: _size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.cyan.withValues(alpha: 0.15),
-              border: Border.all(color: AppColors.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: (url != null && url.isNotEmpty)
-                ? Image.network(
-                    url,
-                    fit: BoxFit.cover,
-                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                    errorBuilder: (_, __, ___) => _initials(initials),
-                  )
-                : _initials(initials),
-          ),
+          AvatarTrazos(
+              nombre: widget.club.name, foto: widget.club.logoUrl, size: _size),
           if (_uploading)
             Container(
               width: _size,
@@ -264,7 +213,7 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2.5, color: AppColors.cyan),
+                      strokeWidth: 2.5, color: AppColors.accent),
                 ),
               ),
             ),
@@ -275,23 +224,18 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.cyan,
+                  color: AppColors.accent,
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.background, width: 2),
                 ),
                 child: const Icon(Icons.camera_alt_rounded,
-                    size: 11, color: AppColors.background),
+                    size: 14, color: AppColors.onAccent),
               ),
             ),
         ],
       ),
     );
   }
-
-  Widget _initials(String s) => Center(
-        child: Text(s,
-            style: AppTextStyles.headlineLarge.copyWith(color: AppColors.cyan)),
-      );
 }
 
 // Doble verificación antes de abandonar el club.
@@ -305,7 +249,6 @@ Future<void> _confirmAndLeave(
   final first = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      backgroundColor: AppColors.surface,
       title: Text(l.leaveClubAction),
       content: Text(isAdmin
           ? l.clubAdminLeaveConfirmation(club.name)
@@ -324,7 +267,6 @@ Future<void> _confirmAndLeave(
   final second = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      backgroundColor: AppColors.surface,
       title: Text(l.confirmTitle),
       content: Text(l.clubLeaveIrreversibleConfirmation),
       actions: [
@@ -348,9 +290,8 @@ Future<void> _confirmAndLeave(
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(l.clubLeaveError(e.toString())),
-          backgroundColor: AppColors.accent));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.clubLeaveError(e.toString()))));
     }
   }
 }
@@ -383,70 +324,6 @@ Future<void> _leaveClub(ClubModel club, String uid) async {
   await batch.commit();
 }
 
-class _ClubActionButton extends StatelessWidget {
-  const _ClubActionButton({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: color.withValues(alpha: 0.4)),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: color, size: 24),
-              const SizedBox(height: 8),
-              Text(label, style: AppTextStyles.titleMedium),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ClubStat extends StatelessWidget {
-  const _ClubStat(
-      {required this.label, required this.value, required this.color});
-  final String label, value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Column(children: [
-        Text(value,
-            style:
-                AppTextStyles.statNumber.copyWith(color: color, fontSize: 28)),
-        Text(label, style: AppTextStyles.statLabel),
-      ]),
-    );
-  }
-}
-
 class _InviteCodeCard extends StatelessWidget {
   const _InviteCodeCard({required this.code});
   final String code;
@@ -454,31 +331,27 @@ class _InviteCodeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       child: Row(
         children: [
-          const Icon(Icons.link_rounded,
-              color: AppColors.textSecondary, size: 20),
-          const SizedBox(width: 12),
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l.clubInviteCodeLabel, style: AppTextStyles.caption),
-              Text(code,
-                  style:
-                      AppTextStyles.titleLarge.copyWith(color: AppColors.gold)),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(code,
+                    style: AppTextStyles.cifra(34).copyWith(letterSpacing: 3)),
+              ),
             ]),
           ),
           IconButton(
-            icon: const Icon(Icons.copy_rounded, size: 20),
-            color: AppColors.textSecondary,
+            icon: const Icon(Icons.copy_rounded),
+            tooltip: MaterialLocalizations.of(context).copyButtonLabel,
             onPressed: () {
+              Haptica.toque();
               Clipboard.setData(ClipboardData(text: code));
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(l.clubCodeCopied)),
@@ -528,10 +401,27 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
       _nameCtrl.text.trim().length >= _minClubNameLength &&
       _cityCtrl.text.trim().isNotEmpty;
 
+  // Si Firestore falla, avisa y devuelve el formulario: antes se quedaba
+  // bloqueado para siempre.
+  Future<void> _conCarga(Future<void> Function() accion) async {
+    if (_isLoading) return;
+    Haptica.accion();
+    setState(() => _isLoading = true);
+    try {
+      await accion();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                AppLocalizations.of(context).errorWithDetails(e.toString()))));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   Future<void> _createClub() async {
     if (!_canCreateClub) return;
-    setState(() => _isLoading = true);
-
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
@@ -556,15 +446,11 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
         .collection('users')
         .doc(uid)
         .update({'clubId': clubId});
-
-    if (mounted) setState(() => _isLoading = false);
   }
 
   Future<void> _joinClub() async {
     final code = _inviteCtrl.text.trim().toUpperCase();
     if (code.isEmpty) return;
-    setState(() => _isLoading = true);
-
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
@@ -577,11 +463,8 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
     if (!mounted) return;
 
     if (snap.docs.isEmpty) {
-      setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(AppLocalizations.of(context).clubCodeNotFound),
-            backgroundColor: AppColors.accent),
+        SnackBar(content: Text(AppLocalizations.of(context).clubCodeNotFound)),
       );
       return;
     }
@@ -595,24 +478,25 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
         .collection('users')
         .doc(uid)
         .update({'clubId': clubId});
-
-    if (mounted) setState(() => _isLoading = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.fromLTRB(
+          20, 0, 20, MediaQuery.paddingOf(context).bottom + 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.joinOrCreateClubTitle, style: AppTextStyles.headlineLarge),
-          const SizedBox(height: 8),
+          const Center(child: RenderTrazos('club', alto: 190)),
+          const SizedBox(height: 12),
+          Text(l.joinOrCreateClubTitle, style: AppTextStyles.displayMedium),
+          const SizedBox(height: 6),
           Text(l.clubTeamRankingSubtitle,
               style: AppTextStyles.bodyMedium
                   .copyWith(color: AppColors.textSecondary)),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
 
           // Crear club
           Text(l.createRunClubTitle, style: AppTextStyles.titleLarge),
@@ -633,7 +517,9 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
-            onPressed: (_isLoading || !_canCreateClub) ? null : _createClub,
+            onPressed: (_isLoading || !_canCreateClub)
+                ? null
+                : () => _conCarga(_createClub),
             icon: const Icon(Icons.add_rounded),
             label: Text(l.createClubAction),
           ),
@@ -657,7 +543,8 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
               labelText: l.clubInviteCodeLabel,
               suffixIcon: IconButton(
                 icon: const Icon(Icons.arrow_forward_rounded),
-                onPressed: _isLoading ? null : _joinClub,
+                onPressed: _isLoading ? null : () => _conCarga(_joinClub),
+                tooltip: l.continueAction,
               ),
             ),
           ),

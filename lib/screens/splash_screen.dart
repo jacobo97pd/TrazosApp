@@ -9,6 +9,7 @@ import '../core/constants.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
 import '../services/strava_service.dart';
+import '../widgets/trazo.dart';
 import '../widgets/trazos_wordmark.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -18,24 +19,10 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _scale;
-  late final Animation<double> _opacity;
-
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 1200));
-    _scale = Tween<double>(begin: 0.7, end: 1.0).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut),
-    );
-    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _ctrl, curve: const Interval(0, 0.5)),
-    );
-    _ctrl.forward();
     _navigate();
   }
 
@@ -77,68 +64,41 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            'assets/images/splash-fondo.jpeg',
-            fit: BoxFit.cover,
-          ),
-          Center(
-            child: AnimatedBuilder(
-              animation: _ctrl,
-              builder: (_, __) => Opacity(
-                opacity: _opacity.value,
-                child: Transform.scale(
-                  scale: _scale.value,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          width: 96,
-                          height: 96,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      const TrazosWordmark(width: 250),
-                      const SizedBox(height: 8),
-                      Text(l.splashTagline,
-                          style: AppTextStyles.bodyMedium
-                              .copyWith(color: AppColors.textSecondary)),
-                      if (_connectingStrava) ...[
-                        const SizedBox(height: 28),
-                        const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2.5, color: Color(0xFFFC4C02)),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(l.connectingWithStrava,
-                            style: AppTextStyles.caption),
-                      ],
-                    ],
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const TrazoQueSeCierra(size: 168),
+                const SizedBox(height: 28),
+                const TrazosWordmark(width: 210),
+                const SizedBox(height: 14),
+                Text(l.splashTagline,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodyLarge
+                        .copyWith(color: AppColors.textSecondary)),
+                if (_connectingStrava) ...[
+                  const SizedBox(height: 32),
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2.5, color: AppColors.strava),
                   ),
-                ),
-              ),
+                  const SizedBox(height: 12),
+                  Text(l.connectingWithStrava, style: AppTextStyles.bodyMedium),
+                ],
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
