@@ -6,6 +6,7 @@ import '../conquest/conquest_interaction_providers.dart';
 import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../services/analytics_service.dart';
+import 'trazo.dart';
 
 Future<ReportConquestPostResult?> showConquestReportSheet(
   BuildContext context, {
@@ -137,11 +138,7 @@ class _ConquestReportSheetState extends ConsumerState<_ConquestReportSheet> {
             ElevatedButton.icon(
               onPressed: _submitting ? null : _submit,
               icon: _submitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
+                  ? const TrazoGiro(size: 18)
                   : const Icon(Icons.flag_outlined),
               label: Text(l.submitReport),
             ),

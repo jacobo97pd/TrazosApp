@@ -8,6 +8,7 @@ import '../l10n/locale_formatters.dart';
 import '../l10n/progression_localizations.dart';
 import '../progression/achievement.dart';
 import 'trazo.dart';
+import 'trazo_vivo.dart';
 
 /// Render de una medalla según categoría (forma) y rareza (material).
 class MedallaImagen extends StatelessWidget {
@@ -167,7 +168,8 @@ Future<void> mostrarMedalla(BuildContext context, AchievementStatus s) {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                MedallaImagen(a, size: 168, conseguida: s.unlocked),
+                Aterriza(
+                    child: MedallaImagen(a, size: 168, conseguida: s.unlocked)),
                 const SizedBox(height: 8),
                 Text(localizedAchievementName(l, a.id),
                     style: AppTextStyles.displayMedium,

@@ -68,10 +68,7 @@ void main() {
   pantalla('03-auth-registro', '/auth',
       con: () => dobles(sesion: false),
       accion: (t) async {
-        final f = find.byKey(const Key('auth-cambiar-modo'));
-        final b = f.evaluate().isNotEmpty ? f : find.byType(TextButton).last;
-        await t.ensureVisible(b);
-        await t.tap(b);
+        await t.tap(find.text('Cuenta nueva'));
       });
 
   // ── Mapa y carrera ─────────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ import '../core/haptics.dart';
 import '../core/theme.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/trazo.dart';
+import '../widgets/trazo_vivo.dart';
 
 class ShellScreen extends StatelessWidget {
   const ShellScreen({super.key, required this.child});
@@ -85,22 +85,27 @@ class ShellScreen extends StatelessWidget {
             side: const BorderSide(color: Color(0xFF34343A)),
           ),
           clipBehavior: Clip.antiAlias,
-          child: Row(
-            children: [
-              for (final (i, tab) in _tabs.indexed)
-                Expanded(
-                  child: _Pestana(
-                    icono: i == idx ? tab.activeIcon : tab.icon,
-                    texto: labels[i],
-                    activa: i == idx,
-                    onTap: () {
-                      if (i != idx) Haptica.seleccion();
-                      context.go(tab.path);
-                    },
+          child: Stack(children: [
+            Row(
+              children: [
+                for (final (i, tab) in _tabs.indexed)
+                  Expanded(
+                    child: _Pestana(
+                      icono: i == idx ? tab.activeIcon : tab.icon,
+                      texto: labels[i],
+                      activa: i == idx,
+                      onTap: () {
+                        if (i != idx) Haptica.seleccion();
+                        context.go(tab.path);
+                      },
+                    ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+            Positioned.fill(
+              child: MarcaViajera(actual: idx, total: _tabs.length, medio: 17),
+            ),
+          ]),
         ),
       ),
     );
@@ -135,17 +140,7 @@ class _Pestana extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Línea roja con nodo sobre la pestaña activa.
-                AnimatedContainer(
-                  duration:
-                      Duration(milliseconds: sinMovimiento(context) ? 0 : 220),
-                  curve: Curves.easeOutCubic,
-                  width: activa ? 34 : 0,
-                  height: 7,
-                  child: activa
-                      ? const CustomPaint(painter: _Marca())
-                      : const SizedBox.shrink(),
-                ),
+                const SizedBox(height: 7),
                 const SizedBox(height: 5),
                 Icon(icono,
                     size: 23,
@@ -180,20 +175,4 @@ class _Pestana extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Marca extends CustomPainter {
-  const _Marca();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = AppColors.trazo
-      ..strokeWidth = 3;
-    canvas.drawLine(const Offset(0, 1.5), Offset(size.width, 1.5), p);
-    canvas.drawCircle(Offset(size.width / 2, 2.5), 4, p);
-  }
-
-  @override
-  bool shouldRepaint(_Marca oldDelegate) => false;
 }

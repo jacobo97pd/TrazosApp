@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_formatters.dart';
 import 'trazo.dart';
+import 'trazo_vivo.dart';
 
 class ConquestPostCard extends StatelessWidget {
   const ConquestPostCard({
@@ -309,7 +310,10 @@ class _ActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           minimumSize: const Size(48, 48),
         ),
-        icon: Icon(icon, size: 19, color: color),
+        icon: TrazoLatido(
+          activo: isToggle && selected,
+          child: Icon(icon, size: 19, color: color),
+        ),
         label: Text(label,
             style: AppTextStyles.labelMedium.copyWith(color: color)),
       ),

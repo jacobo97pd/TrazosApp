@@ -104,18 +104,6 @@ abstract class AppLocalizations {
   /// **'Welcome to'**
   String get welcomeTo;
 
-  /// No description provided for @signInSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to keep running'**
-  String get signInSubtitle;
-
-  /// No description provided for @signUpSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create your account and start conquering'**
-  String get signUpSubtitle;
-
   /// No description provided for @yourName.
   ///
   /// In en, this message translates to:
@@ -206,17 +194,59 @@ abstract class AppLocalizations {
   /// **'Continue with Google'**
   String get continueWithGoogle;
 
-  /// No description provided for @noAccountRegister.
+  /// No description provided for @tabHaveAccount.
   ///
   /// In en, this message translates to:
-  /// **'No account? Sign up'**
-  String get noAccountRegister;
+  /// **'I have an account'**
+  String get tabHaveAccount;
 
-  /// No description provided for @haveAccountSignIn.
+  /// No description provided for @tabNewAccount.
   ///
   /// In en, this message translates to:
-  /// **'Already have an account? Sign in'**
-  String get haveAccountSignIn;
+  /// **'New account'**
+  String get tabNewAccount;
+
+  /// No description provided for @youAreIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in'**
+  String get youAreIn;
+
+  /// No description provided for @authWrongCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'The email or password doesn\'t match.'**
+  String get authWrongCredentials;
+
+  /// No description provided for @authEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already an account with that email. Use “I have an account”.'**
+  String get authEmailInUse;
+
+  /// No description provided for @authOtherMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'That account signs in another way. Try Google, Apple or Strava.'**
+  String get authOtherMethod;
+
+  /// No description provided for @authNoConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get authNoConnection;
+
+  /// No description provided for @authTooManyAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a moment.'**
+  String get authTooManyAttempts;
+
+  /// No description provided for @authFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign you in. Please try again.'**
+  String get authFailed;
 
   /// No description provided for @legalPrefix.
   ///

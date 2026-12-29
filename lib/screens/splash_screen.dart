@@ -9,7 +9,8 @@ import '../core/constants.dart';
 import '../core/router.dart';
 import '../l10n/app_localizations.dart';
 import '../services/strava_service.dart';
-import '../widgets/trazo.dart';
+import 'auth_screen.dart' show accesoEnMarchaProvider;
+import '../widgets/entrada.dart';
 import '../widgets/trazos_wordmark.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   bool _connectingStrava = false;
 
+  /// Se viene de entrar: el trazo termina de cerrarse y se pasa al mapa.
+  late final bool _recienEntrado = ref.read(accesoEnMarchaProvider) &&
+      FirebaseAuth.instance.currentUser != null;
+
   Future<void> _navigate() async {
     final strava = ref.read(stravaServiceProvider);
 
@@ -40,7 +45,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       if (!mounted) return;
     } else {
       // Splash normal con su animación
-      await Future.delayed(const Duration(milliseconds: 2200));
+      await Future.delayed(
+          Duration(milliseconds: _recienEntrado ? 1300 : 2200));
       if (!mounted) return;
     }
 
@@ -51,6 +57,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final isLoggedIn = FirebaseAuth.instance.currentUser != null;
 
     if (!mounted) return;
+    ref.read(accesoEnMarchaProvider.notifier).state = false;
     if (isLoggedIn) {
       context.go(AppRoutes.map);
     } else if (_connectingStrava) {
@@ -76,22 +83,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const TrazoQueSeCierra(size: 168),
-                const SizedBox(height: 28),
+                ManzanaTrazo(
+                  desde: _recienEntrado ? 0.6 : 0,
+                  progreso: 1,
+                  esperando: _connectingStrava,
+                  alto: 210,
+                ),
+                const SizedBox(height: 26),
                 const TrazosWordmark(width: 210),
                 const SizedBox(height: 14),
-                Text(l.splashTagline,
+                Text(_recienEntrado ? l.youAreIn : l.splashTagline,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodyLarge
                         .copyWith(color: AppColors.textSecondary)),
                 if (_connectingStrava) ...[
-                  const SizedBox(height: 32),
-                  const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2.5, color: AppColors.strava),
-                  ),
                   const SizedBox(height: 12),
                   Text(l.connectingWithStrava, style: AppTextStyles.bodyMedium),
                 ],

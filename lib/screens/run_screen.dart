@@ -24,6 +24,7 @@ import '../widgets/avatar_marker.dart';
 import '../widgets/camara_carrera.dart';
 import '../widgets/location_disclosure.dart';
 import '../widgets/trazo.dart';
+import '../widgets/entrada.dart';
 
 class RunScreen extends ConsumerStatefulWidget {
   const RunScreen({super.key});
@@ -508,16 +509,13 @@ class _EstadoCerco extends StatelessWidget {
       liveRegion: run.isCapturing || run.isPaused,
       child: Row(
         children: [
-          if (run.isCapturing)
-            const ExcludeSemantics(child: TrazoCargando(size: 72))
-          else
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: progresoCerco(run)),
-              duration:
-                  Duration(milliseconds: sinMovimiento(context) ? 0 : 600),
-              curve: Curves.easeOutCubic,
-              builder: (_, t, __) => TrazoLoop(progreso: t, size: 72),
-            ),
+          // Tu manzana: el trazo avanza con lo que corres, da vueltas mientras
+          // se espera (GPS, captura) y se cierra al conquistar.
+          ManzanaTrazo(
+            progreso: progresoCerco(run),
+            esperando: run.isCapturing || (run.route.isEmpty && !run.isPaused),
+            alto: MediaQuery.sizeOf(context).width < 360 ? 58 : 76,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -574,7 +572,9 @@ class _ResultCard extends StatelessWidget {
             if (success)
               _Conquista(area: areaM2 ?? 0, altoRender: alto < 700 ? 130 : 210)
             else ...[
-              RenderTrazos('abierta', alto: alto < 700 ? 110 : 170),
+              // A punto de cerrarse, el trazo se vuelve atrás.
+              ManzanaTrazo(
+                  desde: 0.97, progreso: 0.62, alto: alto < 700 ? 110 : 170),
               const SizedBox(height: 10),
               Text(l.enclosureClosedTitle,
                   style: AppTextStyles.displayMedium,
@@ -650,32 +650,16 @@ class _ConquistaState extends State<_Conquista>
       excludeSemantics: true,
       child: AnimatedBuilder(
         animation: _c,
-        builder: (context, _) {
-          final traza = _tramo(0, 0.5, Curves.easeInOutCubic);
-          final sale = _tramo(0.48, 0.66, Curves.easeOut);
-          final cifra = _tramo(0.5, 1, Curves.easeOutCubic);
+        child: ManzanaTrazo(desde: 0, progreso: 1, alto: widget.altoRender),
+        builder: (context, escena) {
+          // La manzana se rodea sola; al cerrarse da un golpe y sube la cifra.
+          final golpe = math.sin(_tramo(0.6, 0.86, Curves.easeOut) * math.pi);
+          final cifra = _tramo(0.6, 1, Curves.easeOutCubic);
           return Column(
             children: [
-              SizedBox(
-                height: widget.altoRender,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (sale < 1)
-                      Opacity(
-                        opacity: 1 - sale,
-                        child: TrazoLoop(
-                            progreso: traza, size: widget.altoRender * 0.86),
-                      ),
-                    Opacity(
-                      opacity: sale,
-                      child: Transform.scale(
-                        scale: 0.9 + 0.1 * sale,
-                        child: RenderTrazos('manzana', alto: widget.altoRender),
-                      ),
-                    ),
-                  ],
-                ),
+              Transform.scale(
+                scale: 1 + 0.06 * golpe,
+                child: escena,
               ),
               const SizedBox(height: 8),
               Text(l.territoryConqueredTitle,

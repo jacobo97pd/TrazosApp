@@ -25,6 +25,7 @@ import '../models/user_model.dart';
 import '../services/strava_service.dart';
 import '../social/follow_providers.dart';
 import 'blocked_runners_screen.dart';
+import '../widgets/trazo_vivo.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -231,7 +232,7 @@ class _Nivel extends StatelessWidget {
       child: MergeSemantics(
         child: Row(
           children: [
-            TrazoLoop(
+            TrazoMedidor(
               progreso: lvl.progress,
               size: 104,
               child: ExcludeSemantics(
@@ -467,12 +468,7 @@ class _ProfileAvatarState extends ConsumerState<_ProfileAvatar> {
                   color: AppColors.background.withValues(alpha: 0.6),
                 ),
                 child: const Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2.5, color: AppColors.accent),
-                  ),
+                  child: TrazoGiro(size: 22, color: AppColors.accent),
                 ),
               ),
 
@@ -587,12 +583,7 @@ class _StravaCardState extends ConsumerState<_StravaCard> {
             ),
           ),
           if (_busy)
-            const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: stravaOrange),
-            )
+            const TrazoGiro(size: 20, color: stravaOrange)
           else
             TextButton(
               onPressed: user.isStravaConnected ? _disconnect : _connect,

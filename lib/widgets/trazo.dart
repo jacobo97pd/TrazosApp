@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/haptics.dart';
 import '../core/theme.dart';
+import 'trazo_vivo.dart';
 
 /// `true` si el sistema pide menos movimiento.
 bool sinMovimiento(BuildContext context) =>
@@ -193,6 +194,80 @@ class _TrazoCargandoState extends State<TrazoCargando>
       );
 }
 
+/// Espera pequeña, para botones y filas: un tramo que recorre el cerco.
+class TrazoGiro extends StatefulWidget {
+  const TrazoGiro({super.key, this.size = 20, this.color});
+  final double size;
+  final Color? color;
+
+  @override
+  State<TrazoGiro> createState() => _TrazoGiroState();
+}
+
+class _TrazoGiroState extends State<TrazoGiro>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1100));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (sinMovimiento(context)) {
+      _c
+        ..stop()
+        ..value = 0.7;
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: widget.size,
+        child: RepaintBoundary(
+          child: CustomPaint(
+              painter: _PintorGiro(_c, widget.color ?? AppColors.trazo)),
+        ),
+      );
+}
+
+class _PintorGiro extends CustomPainter {
+  _PintorGiro(this.t, this.color) : super(repaint: t);
+  final Animation<double> t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final m = (Path()
+          ..addPolygon([
+            for (final v in _vertices)
+              Offset(v.dx * size.width, v.dy * size.height),
+          ], true))
+        .computeMetrics()
+        .first;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(2, size.width * 0.09)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+        m.extractPath(0, m.length), p..color = color.withValues(alpha: 0.24));
+    final a = t.value * m.length, b = a + m.length * 0.36;
+    p.color = color;
+    canvas.drawPath(m.extractPath(a, math.min(b, m.length)), p);
+    if (b > m.length) canvas.drawPath(m.extractPath(0, b - m.length), p);
+  }
+
+  @override
+  bool shouldRepaint(_PintorGiro o) => o.color != color;
+}
+
 /// Barra de progreso: línea con nodo en la punta.
 class TrazoBarra extends StatelessWidget {
   const TrazoBarra({
@@ -215,8 +290,13 @@ class TrazoBarra extends StatelessWidget {
         child: SizedBox(
           height: alto * 2.8,
           width: double.infinity,
-          child: CustomPaint(
-            painter: _PintorBarra(valor.clamp(0.0, 1.0), alto, color),
+          // Al aparecer se recorre desde cero.
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: valor.clamp(0.0, 1.0)),
+            duration: Duration(milliseconds: sinMovimiento(context) ? 0 : 800),
+            curve: Curves.easeInOutCubic,
+            builder: (_, v, __) =>
+                CustomPaint(painter: _PintorBarra(v, alto, color)),
           ),
         ),
       );
@@ -358,7 +438,7 @@ class EstadoVacio extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            RenderTrazos(render, alto: compacto ? 110 : 160),
+            Aterriza(child: RenderTrazos(render, alto: compacto ? 110 : 160)),
             const SizedBox(height: 14),
             Text(titulo,
                 style: AppTextStyles.headlineLarge,
@@ -501,38 +581,47 @@ class PestanasTrazo extends StatelessWidget {
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.border)),
         ),
-        child: Row(
-          children: [
-            for (final (i, t) in textos.indexed)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: i == activa,
-                  child: InkWell(
-                    onTap: i == activa
-                        ? null
-                        : () {
-                            Haptica.seleccion();
-                            onCambio(i);
-                          },
-                    child: Container(
-                      height: 52,
-                      alignment: Alignment.center,
-                      decoration: i == activa ? const IndicadorTrazo() : null,
-                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(t,
-                            style: AppTextStyles.titleLarge.copyWith(
-                                color: i == activa
-                                    ? AppColors.textPrimary
-                                    : AppColors.textSecondary)),
+        child: Stack(children: [
+          Row(
+            children: [
+              for (final (i, t) in textos.indexed)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: i == activa,
+                    child: InkWell(
+                      onTap: i == activa
+                          ? null
+                          : () {
+                              Haptica.seleccion();
+                              onCambio(i);
+                            },
+                      child: Container(
+                        height: 52,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(t,
+                              style: AppTextStyles.titleLarge.copyWith(
+                                  color: i == activa
+                                      ? AppColors.textPrimary
+                                      : AppColors.textSecondary)),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
+          Positioned.fill(
+            child: MarcaViajera(
+              actual: activa,
+              total: textos.length,
+              medio: null,
+              nodosEnExtremos: true,
+            ),
+          ),
+        ]),
       );
 }

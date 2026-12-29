@@ -118,11 +118,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: l.settingsClearCacheTitle,
             subtitle: l.settingsClearCacheSubtitle,
             trailing: _clearing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const TrazoGiro(size: 18)
                 : const Icon(Icons.chevron_right_rounded,
                     color: AppColors.textSecondary),
             onTap: _clearing ? null : _clearCache,

@@ -158,7 +158,7 @@ class _SearchResults extends ConsumerWidget {
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 52),
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
+          child: TrazoGiro(size: 44),
         ),
       ),
       error: (_, __) => _SearchMessage(
@@ -321,13 +321,7 @@ class _FollowAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 11),
           shape: formaTrazo,
         ),
-        icon: busy
-            ? const SizedBox(
-                width: 15,
-                height: 15,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(icon, size: 17),
+        icon: busy ? const TrazoGiro(size: 15) : Icon(icon, size: 17),
         label: Text(label),
       ),
     );
@@ -447,7 +441,7 @@ class _SocialOverview extends ConsumerWidget {
           loading: () => const Padding(
             padding: EdgeInsets.all(20),
             child: Center(
-              child: CircularProgressIndicator(color: AppColors.accent),
+              child: TrazoGiro(size: 44),
             ),
           ),
           error: (_, __) => _SearchMessage(

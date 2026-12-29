@@ -189,11 +189,7 @@ class _ConquestCommentsSheetState
                   onPressed: _sending ? null : _send,
                   tooltip: l.publishComment,
                   icon: _sending
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? const TrazoGiro(size: 18)
                       : const Icon(Icons.send_rounded),
                 ),
               ],

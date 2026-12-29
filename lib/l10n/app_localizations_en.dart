@@ -12,12 +12,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeTo => 'Welcome to';
 
   @override
-  String get signInSubtitle => 'Sign in to keep running';
-
-  @override
-  String get signUpSubtitle => 'Create your account and start conquering';
-
-  @override
   String get yourName => 'Your name';
 
   @override
@@ -63,10 +57,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueWithGoogle => 'Continue with Google';
 
   @override
-  String get noAccountRegister => 'No account? Sign up';
+  String get tabHaveAccount => 'I have an account';
 
   @override
-  String get haveAccountSignIn => 'Already have an account? Sign in';
+  String get tabNewAccount => 'New account';
+
+  @override
+  String get youAreIn => 'You\'re in';
+
+  @override
+  String get authWrongCredentials => 'The email or password doesn\'t match.';
+
+  @override
+  String get authEmailInUse =>
+      'There\'s already an account with that email. Use “I have an account”.';
+
+  @override
+  String get authOtherMethod =>
+      'That account signs in another way. Try Google, Apple or Strava.';
+
+  @override
+  String get authNoConnection =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get authTooManyAttempts => 'Too many attempts. Wait a moment.';
+
+  @override
+  String get authFailed => 'Couldn\'t sign you in. Please try again.';
 
   @override
   String get legalPrefix => 'By continuing you accept the ';

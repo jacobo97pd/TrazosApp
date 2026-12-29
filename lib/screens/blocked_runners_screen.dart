@@ -147,11 +147,7 @@ class _BlockedRunnerTile extends ConsumerWidget {
       title: Text(displayName, style: AppTextStyles.bodyLarge),
       subtitle: Text(l.blockedRunnersRelationshipSubtitle),
       trailing: busy
-          ? const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? const TrazoGiro(size: 24)
           : TextButton(
               onPressed: () => onUnblock(displayName),
               child: Text(l.blockedRunnersUnblockAction),

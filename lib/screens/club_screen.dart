@@ -17,6 +17,7 @@ import '../models/club_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/club_provider.dart';
 import '../widgets/trazo.dart';
+import '../widgets/entrada.dart';
 
 class ClubScreen extends ConsumerWidget {
   const ClubScreen({super.key});
@@ -209,12 +210,7 @@ class _ClubAvatarState extends ConsumerState<_ClubAvatar> {
                 color: AppColors.background.withValues(alpha: 0.6),
               ),
               child: const Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2.5, color: AppColors.accent),
-                ),
+                child: TrazoGiro(size: 20, color: AppColors.accent),
               ),
             ),
           if (widget.canEdit)
@@ -401,6 +397,18 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
       _nameCtrl.text.trim().length >= _minClubNameLength &&
       _cityCtrl.text.trim().isNotEmpty;
 
+  int _fallos = 0;
+
+  /// Por cualquiera de los dos caminos: crear (nombre y ciudad) o el código.
+  double get _progreso {
+    final crear = [
+      _nameCtrl.text.trim().length >= _minClubNameLength,
+      _cityCtrl.text.trim().isNotEmpty,
+    ].where((h) => h).length;
+    final codigo = (_inviteCtrl.text.trim().length / 6).clamp(0.0, 1.0);
+    return 0.84 * (codigo > crear / 2 ? codigo : crear / 2);
+  }
+
   // Si Firestore falla, avisa y devuelve el formulario: antes se quedaba
   // bloqueado para siempre.
   Future<void> _conCarga(Future<void> Function() accion) async {
@@ -411,6 +419,7 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
       await accion();
     } catch (e) {
       if (mounted) {
+        setState(() => _fallos++);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(
                 AppLocalizations.of(context).errorWithDetails(e.toString()))));
@@ -463,6 +472,7 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
     if (!mounted) return;
 
     if (snap.docs.isEmpty) {
+      setState(() => _fallos++);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).clubCodeNotFound)),
       );
@@ -483,14 +493,17 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-          20, 0, 20, MediaQuery.paddingOf(context).bottom + 24),
-      child: Column(
+    return EscenaConHoja(
+      escena: ManzanaTrazo(
+        desde: 0,
+        progreso: _progreso,
+        esperando: _isLoading,
+        fallos: _fallos,
+        alto: 160,
+      ),
+      hoja: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Center(child: RenderTrazos('club', alto: 190)),
-          const SizedBox(height: 12),
           Text(l.joinOrCreateClubTitle, style: AppTextStyles.displayMedium),
           const SizedBox(height: 6),
           Text(l.clubTeamRankingSubtitle,
@@ -538,6 +551,7 @@ class _NoClubViewState extends ConsumerState<_NoClubView> {
           // Unirse con código
           TextField(
             controller: _inviteCtrl,
+            onChanged: (_) => setState(() {}),
             textCapitalization: TextCapitalization.characters,
             decoration: InputDecoration(
               labelText: l.clubInviteCodeLabel,

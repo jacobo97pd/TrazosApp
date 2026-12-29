@@ -13,6 +13,7 @@ import '../progression/progression_config.dart';
 import '../progression/progression_providers.dart';
 import '../widgets/celebration_sheet.dart';
 import '../widgets/trazo.dart';
+import '../widgets/trazo_vivo.dart';
 
 class ChallengesScreen extends ConsumerWidget {
   const ChallengesScreen({super.key});
@@ -46,7 +47,7 @@ class _ChallengeCard extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TrazoLoop(
+          TrazoMedidor(
             progreso: status.progress,
             size: 68,
             child: status.claimed
@@ -166,12 +167,7 @@ class _ClaimButtonState extends ConsumerState<_ClaimButton> {
       style: ElevatedButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
       ),
-      child: _busy
-          ? const SizedBox(
-              height: 16,
-              width: 16,
-              child: CircularProgressIndicator(strokeWidth: 2))
-          : Text(l.claimChallenge),
+      child: _busy ? const TrazoGiro(size: 16) : Text(l.claimChallenge),
     );
   }
 }

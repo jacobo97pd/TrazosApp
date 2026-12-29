@@ -2,7 +2,7 @@
 
   blender -b --factory-startup -P tool/render/escenas.py -- SALIDA [escena ...]
 
-Escenas: manzana, abierta, club, podio, estrella, estrella_vacia, medallas
+Escenas: manzana, solar, abierta, club, podio, estrella, estrella_vacia, medallas
 """
 import math
 import os
@@ -29,6 +29,23 @@ def escena_manzana():
     base()
     manzana(0, 0, 2.3, random.Random(7))
     tubo(cerco(), 0.075, m_tubo())
+    luces()
+    camara((0, 0, 0.32), 5.4)
+    return 1000, 800
+
+
+def escena_solar():
+    # La manzana sin conquistar: mismo encuadre que `manzana`, para que la app
+    # pueda descubrir el trazo rojo encima a medida que se avanza.
+    base()
+    manzana(0, 0, 2.3, random.Random(7))
+    m = material('hueco', HUESO, rug=0.6)
+    p = cerco()
+    for a, b in zip(p, p[1:] + p[:1]):
+        n = max(2, round(math.dist(a, b) / 0.21))
+        for i in range(n):
+            t = i / n
+            esfera(tuple(u + (v - u) * t for u, v in zip(a, b)), 0.1 if i == 0 else 0.042, m)
     luces()
     camara((0, 0, 0.32), 5.4)
     return 1000, 800
@@ -231,7 +248,7 @@ def medalla(cat, rareza):
 def main():
     args = sys.argv[sys.argv.index('--') + 1:]
     salida, elegidas = args[0], args[1:]
-    todas = ['manzana', 'abierta', 'club', 'podio', 'estrella', 'estrella_vacia', 'medallas']
+    todas = ['manzana', 'solar', 'abierta', 'club', 'podio', 'estrella', 'estrella_vacia', 'medallas']
     for n in elegidas or todas:
         if n == 'medallas':
             for cat in ('distance', 'consistency', 'exploration', 'challenges', 'strava'):

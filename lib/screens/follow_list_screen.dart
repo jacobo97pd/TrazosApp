@@ -171,11 +171,7 @@ class _RequestActionsState extends ConsumerState<_RequestActions> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     if (_busy) {
-      return const SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      );
+      return const TrazoGiro(size: 24);
     }
     final controller = ref.read(followControllerProvider);
     return Row(

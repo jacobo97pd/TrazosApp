@@ -12,12 +12,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get welcomeTo => 'Bienvenido a';
 
   @override
-  String get signInSubtitle => 'Inicia sesión para seguir corriendo';
-
-  @override
-  String get signUpSubtitle => 'Crea tu cuenta y empieza a conquistar';
-
-  @override
   String get yourName => 'Tu nombre';
 
   @override
@@ -63,10 +57,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String get continueWithGoogle => 'Continuar con Google';
 
   @override
-  String get noAccountRegister => '¿Sin cuenta? Regístrate';
+  String get tabHaveAccount => 'Tengo cuenta';
 
   @override
-  String get haveAccountSignIn => '¿Ya tienes cuenta? Inicia sesión';
+  String get tabNewAccount => 'Cuenta nueva';
+
+  @override
+  String get youAreIn => 'Estás dentro';
+
+  @override
+  String get authWrongCredentials => 'El email o la contraseña no coinciden.';
+
+  @override
+  String get authEmailInUse =>
+      'Ya hay una cuenta con ese email. Entra en «Tengo cuenta».';
+
+  @override
+  String get authOtherMethod =>
+      'Esa cuenta entra con otro método. Prueba con Google, Apple o Strava.';
+
+  @override
+  String get authNoConnection =>
+      'No hay conexión. Revisa tu internet y vuelve a intentarlo.';
+
+  @override
+  String get authTooManyAttempts => 'Demasiados intentos. Espera un momento.';
+
+  @override
+  String get authFailed => 'No se ha podido entrar. Vuelve a intentarlo.';
 
   @override
   String get legalPrefix => 'Al continuar aceptas los ';

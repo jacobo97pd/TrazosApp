@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +9,7 @@ import '../core/constants.dart';
 import '../core/router.dart';
 import '../core/haptics.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/entrada.dart';
 import '../widgets/trazo.dart';
 
 class _OnboardPage {
@@ -80,101 +83,135 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
+      body: LayoutBuilder(
+        builder: (context, c) => Column(
           children: [
-            SizedBox(
-              height: 52,
-              child: Row(
-                children: [
-                  // Atrás: disponible a partir del paso 2.
-                  if (_current > 0)
-                    IconButton(
-                      onPressed: () => _ir(_current - 1),
-                      tooltip:
-                          MaterialLocalizations.of(context).backButtonTooltip,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      color: AppColors.textSecondary,
-                    ),
-                  const Spacer(),
-                  // Saltar: se oculta en el último paso (no hay nada que saltar).
-                  if (_current != pages.length - 1)
-                    TextButton(
-                      onPressed: _finish,
-                      child: Text(l.skip),
-                    ),
-                ],
-              ),
-            ),
             Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: pages.length,
-                onPageChanged: (i) => setState(() => _current = i),
-                itemBuilder: (_, i) => _OnboardPageView(page: pages[i]),
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 52,
+                      child: Row(
+                        children: [
+                          // Atrás: disponible a partir del paso 2.
+                          if (_current > 0)
+                            IconButton(
+                              onPressed: () => _ir(_current - 1),
+                              tooltip: MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              color: AppColors.textSecondary,
+                            ),
+                          const Spacer(),
+                          // En el último paso no hay nada que saltar.
+                          if (_current != pages.length - 1)
+                            TextButton(onPressed: _finish, child: Text(l.skip)),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _controller,
+                        itemCount: pages.length,
+                        onPageChanged: (i) => setState(() => _current = i),
+                        itemBuilder: (_, i) => Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: LayoutBuilder(
+                            builder: (_, e) {
+                              final alto = math
+                                  .min(e.maxHeight,
+                                      math.min(290, e.maxWidth * 0.72))
+                                  .toDouble();
+                              return Center(
+                                // La primera manzana se conquista a la vista.
+                                child: i == 0
+                                    ? ManzanaTrazo(
+                                        desde: 0, progreso: 1, alto: alto)
+                                    : RenderTrazos(pages[i].render, alto: alto),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            // El trazo avanza un nodo por página.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: _LineaPaginas(actual: _current, total: pages.length),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-              child: _current == pages.length - 1
-                  ? ElevatedButton(
-                      onPressed: conToque(_finish, Haptica.accion),
-                      child: Text(l.startRunning),
-                    )
-                  : ElevatedButton(
-                      onPressed: () => _ir(_current + 1),
-                      child: Text(l.next),
-                    ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: c.maxHeight * 0.66),
+              child: GestureDetector(
+                // Deslizar sobre la hoja también cambia de página.
+                onHorizontalDragEnd: (d) {
+                  final v = d.primaryVelocity ?? 0;
+                  final a = _current +
+                      (v < -200
+                          ? 1
+                          : v > 200
+                              ? -1
+                              : 0);
+                  if (a != _current && a >= 0 && a < pages.length) _ir(a);
+                },
+                child: HojaTrazo(child: _texto(l, pages, c.maxHeight)),
+              ),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _OnboardPageView extends StatelessWidget {
-  const _OnboardPageView({required this.page});
-  final _OnboardPage page;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, c) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: c.maxHeight),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: RenderTrazos(page.render,
-                      alto: (c.maxHeight * 0.5).clamp(130, 320)),
-                ),
-                Column(
+  Widget _texto(AppLocalizations l, List<_OnboardPage> pages, double alto) {
+    final p = pages[_current];
+    final ultima = _current == pages.length - 1;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            child: AnimatedSwitcher(
+              duration:
+                  Duration(milliseconds: sinMovimiento(context) ? 0 : 260),
+              layoutBuilder: (actual, previos) => Stack(
+                alignment: Alignment.topLeft,
+                children: [...previos, if (actual != null) actual],
+              ),
+              child: SizedBox(
+                key: ValueKey(_current),
+                width: double.infinity,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(page.title,
+                    const SizedBox(height: 6),
+                    Text(p.title,
                         style: AppTextStyles.displayLarge
-                            .copyWith(fontSize: c.maxHeight < 440 ? 34 : 46)),
-                    const SizedBox(height: 12),
-                    Text(
-                      page.subtitle,
-                      style: AppTextStyles.bodyLarge
-                          .copyWith(color: AppColors.textSecondary),
-                    ),
+                            .copyWith(fontSize: alto < 700 ? 34 : 46)),
+                    const SizedBox(height: 10),
+                    Text(p.subtitle,
+                        style: AppTextStyles.bodyLarge
+                            .copyWith(color: AppColors.textSecondary)),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      );
+        const SizedBox(height: 22),
+        // El trazo avanza un nodo por página.
+        _LineaPaginas(actual: _current, total: pages.length),
+        const SizedBox(height: 18),
+        ElevatedButton(
+          onPressed: ultima
+              ? conToque(_finish, Haptica.accion)
+              : () => _ir(_current + 1),
+          child: Text(ultima ? l.startRunning : l.next),
+        ),
+      ],
+    );
+  }
 }
 
 class _LineaPaginas extends StatelessWidget {

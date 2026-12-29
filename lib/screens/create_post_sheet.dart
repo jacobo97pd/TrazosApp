@@ -245,12 +245,8 @@ class _CreatePostSheetState extends ConsumerState<_CreatePostSheet> {
                 onPressed: conToque(
                     _busy ? null : () => _submit(private: false),
                     Haptica.accion),
-                child: _busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.5))
-                    : Text(l.publishAction),
+                child:
+                    _busy ? const TrazoGiro(size: 20) : Text(l.publishAction),
               ),
             ),
             const SizedBox(height: 10),

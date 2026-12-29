@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/events_provider.dart';
 import '../widgets/trazo.dart';
+import '../widgets/entrada.dart';
 
 class CreateEventScreen extends ConsumerStatefulWidget {
   const CreateEventScreen({super.key});
@@ -29,6 +30,20 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
   bool _isPublic = false;
   bool _saving = false;
   Uint8List? _imageBytes;
+  int _fallos = 0;
+
+  /// Campos obligatorios ya puestos: cada uno es un tramo del cerco.
+  int get _hechos =>
+      [_titleCtrl, _locationCtrl].where((c) => c.text.trim().isNotEmpty).length;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl.addListener(_alEscribir);
+    _locationCtrl.addListener(_alEscribir);
+  }
+
+  void _alEscribir() => setState(() {});
 
   Future<void> _pickImage() async {
     final x = await ImagePicker().pickImage(
@@ -77,6 +92,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     if (uid == null || clubId == null) return;
 
     if (_titleCtrl.text.trim().isEmpty || _locationCtrl.text.trim().isEmpty) {
+      setState(() => _fallos++);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l.eventTitleLocationRequired),
@@ -118,6 +134,7 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
+        setState(() => _fallos++);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
             l.eventCreateError(e.toString()),
@@ -135,95 +152,99 @@ class _CreateEventScreenState extends ConsumerState<CreateEventScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(l.newEventTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          // Portada opcional del evento.
-          _ImagePickerTile(
-              bytes: _imageBytes,
-              onPick: _pickImage,
-              onRemove: () => setState(() => _imageBytes = null)),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _titleCtrl,
-            decoration: InputDecoration(labelText: l.eventTitleLabel),
+      body: EscenaConHoja(
+          escena: ManzanaTrazo(
+            desde: 0,
+            progreso: 0.42 * _hechos,
+            esperando: _saving,
+            fallos: _fallos,
+            alto: 140,
           ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _locationCtrl,
-            decoration: InputDecoration(
-              labelText: l.eventLocationLabel,
-              hintText: l.eventLocationHint,
-            ),
-          ),
-          const SizedBox(height: 16),
+          hoja: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Portada opcional del evento.
+              _ImagePickerTile(
+                  bytes: _imageBytes,
+                  onPick: _pickImage,
+                  onRemove: () => setState(() => _imageBytes = null)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _titleCtrl,
+                decoration: InputDecoration(labelText: l.eventTitleLabel),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _locationCtrl,
+                decoration: InputDecoration(
+                  labelText: l.eventLocationLabel,
+                  hintText: l.eventLocationHint,
+                ),
+              ),
+              const SizedBox(height: 16),
 
-          // Fecha y hora
-          InkWell(
-            onTap: _pickDate,
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceAlt,
+              // Fecha y hora
+              InkWell(
+                onTap: _pickDate,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF45433F)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.schedule_rounded,
-                      color: AppColors.textSecondary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                        DateFormat.yMMMEd(l.localeName)
-                            .add_jm()
-                            .format(_dateTime),
-                        style: AppTextStyles.bodyLarge),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceAlt,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF45433F)),
                   ),
-                  const SizedBox(width: 8),
-                  Text(l.changeAction,
-                      style: AppTextStyles.labelLarge
-                          .copyWith(color: AppColors.accent)),
-                ],
+                  child: Row(
+                    children: [
+                      const Icon(Icons.schedule_rounded,
+                          color: AppColors.textSecondary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                            DateFormat.yMMMEd(l.localeName)
+                                .add_jm()
+                                .format(_dateTime),
+                            style: AppTextStyles.bodyLarge),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(l.changeAction,
+                          style: AppTextStyles.labelLarge
+                              .copyWith(color: AppColors.accent)),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-          TextField(
-            controller: _notesCtrl,
-            minLines: 3,
-            maxLines: 6,
-            decoration: InputDecoration(
-              labelText: l.eventNotesLabel,
-              hintText: l.eventNotesHint,
-            ),
-          ),
-          const SizedBox(height: 8),
+              TextField(
+                controller: _notesCtrl,
+                minLines: 3,
+                maxLines: 6,
+                decoration: InputDecoration(
+                  labelText: l.eventNotesLabel,
+                  hintText: l.eventNotesHint,
+                ),
+              ),
+              const SizedBox(height: 8),
 
-          SwitchListTile(
-            value: _isPublic,
-            onChanged: (v) => setState(() => _isPublic = v),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.eventPublishGeneralBoard),
-            subtitle:
-                Text(l.eventPublicDescription, style: AppTextStyles.caption),
-          ),
-          const SizedBox(height: 24),
+              SwitchListTile(
+                value: _isPublic,
+                onChanged: (v) => setState(() => _isPublic = v),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.eventPublishGeneralBoard),
+                subtitle: Text(l.eventPublicDescription,
+                    style: AppTextStyles.caption),
+              ),
+              const SizedBox(height: 24),
 
-          ElevatedButton(
-            onPressed: conToque(_saving ? null : _submit, Haptica.accion),
-            child: _saving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2.5, color: AppColors.onAccent))
-                : Text(l.communityCreateEvent),
-          ),
-        ],
-      ),
+              ElevatedButton(
+                onPressed: conToque(_saving ? null : _submit, Haptica.accion),
+                child: _saving
+                    ? const TrazoGiro(size: 20)
+                    : Text(l.communityCreateEvent),
+              ),
+            ],
+          )),
     );
   }
 }

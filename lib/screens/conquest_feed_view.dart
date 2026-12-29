@@ -18,6 +18,7 @@ import '../widgets/conquest_comments_sheet.dart';
 import '../widgets/conquest_post_card.dart';
 import '../widgets/conquest_report_sheet.dart';
 import '../widgets/trazo.dart';
+import '../widgets/trazo_vivo.dart';
 
 class ConquestFeedView extends ConsumerStatefulWidget {
   const ConquestFeedView({super.key});
@@ -192,7 +193,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
       ),
       data: (state) {
         if (state.items.isEmpty) {
-          return RefreshIndicator(
+          return TrazoRefresco(
             onRefresh: _refreshAll,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -224,7 +225,7 @@ class _ConquestFeedViewState extends ConsumerState<ConquestFeedView> {
             ),
           );
         }
-        return RefreshIndicator(
+        return TrazoRefresco(
           onRefresh: _refreshAll,
           child: ListView.builder(
             padding: EdgeInsets.only(
@@ -292,11 +293,7 @@ class _StoriesSection extends StatelessWidget {
           children: [
             Text(l.storiesTitle),
             const SizedBox(width: 12),
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            const TrazoGiro(size: 16),
           ],
         ),
       ),
@@ -435,13 +432,7 @@ class _FeedFooter extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(48, 8, 48, 20),
       child: OutlinedButton(
         onPressed: loading ? null : onLoadMore,
-        child: loading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text(l.viewMore),
+        child: loading ? const TrazoGiro(size: 18) : Text(l.viewMore),
       ),
     );
   }
