@@ -16,6 +16,7 @@ import '../l10n/locale_formatters.dart';
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/zones_provider.dart';
+import '../services/gps_service.dart';
 import '../services/permissions_service.dart';
 import '../widgets/adaptive_map.dart';
 import '../widgets/avatar_marker.dart';
@@ -111,12 +112,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         setState(() => _userLatLng = MapPoint(last.latitude, last.longitude));
       }
 
-      _posSub = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 8,
-        ),
-      ).listen((p) {
+      if (!mounted) return;
+      _posSub = ref.read(gpsServiceProvider).posiciones.listen((p) {
         if (mounted) {
           setState(() => _userLatLng = MapPoint(p.latitude, p.longitude));
         }

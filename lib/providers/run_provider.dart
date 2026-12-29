@@ -13,6 +13,7 @@ import '../core/constants.dart';
 import '../conquest/conquest_providers.dart';
 import '../conquest/zone_conquest.dart';
 import '../conquest/zone_conquest_service.dart';
+import '../services/gps_service.dart';
 import '../services/zone_capture_service.dart';
 
 // Auto-cierre del cerco: vuelves cerca del punto de inicio tras alejarte.
@@ -112,7 +113,7 @@ class RunState {
 
 class RunNotifier extends Notifier<RunState> {
   Timer? _timer;
-  StreamSubscription<Position>? _locationSub;
+  bool _tramoNuevo = false; // tras una pausa: el primer punto no suma metros
   final _uuid = const Uuid();
   double _maxDistFromStart = 0;
 
@@ -131,17 +132,20 @@ class RunNotifier extends Notifier<RunState> {
     required String notificationTitle,
     required String notificationText,
   }) async {
+    // Volver a la pantalla con una carrera en marcha no la reinicia.
+    if (state.isRunning) return;
     final granted = await _ensureLocationPermission();
-    if (!granted) return;
+    if (!granted || state.isRunning) return;
 
     _maxDistFromStart = 0;
     _startedAt = DateTime.now();
     _pausedTotal = Duration.zero;
     _pauseStart = null;
     _lastPosTime = null;
+    _tramoNuevo = false;
     state = const RunState(isRunning: true);
     _startTimer();
-    _startLocationTracking(
+    await _startLocationTracking(
       notificationTitle: notificationTitle,
       notificationText: notificationText,
     );
@@ -149,7 +153,6 @@ class RunNotifier extends Notifier<RunState> {
 
   void pauseRun() {
     _timer?.cancel();
-    _locationSub?.pause();
     _pauseStart = DateTime.now();
     state = state.copyWith(isPaused: true);
   }
@@ -160,14 +163,14 @@ class RunNotifier extends Notifier<RunState> {
       _pauseStart = null;
     }
     _startTimer();
-    _locationSub?.resume();
+    _tramoNuevo = true;
     state = state.copyWith(isPaused: false);
   }
 
   // Finaliza la sesión (botón Parar/Finalizar): guarda si no se guardó y resetea.
   Future<void> stopRun() async {
     _timer?.cancel();
-    await _locationSub?.cancel();
+    await ref.read(gpsServiceProvider).terminarCarrera();
     if (state.lastSaved == null) await _saveRun();
     _maxDistFromStart = 0;
     _startedAt = null;
@@ -184,23 +187,24 @@ class RunNotifier extends Notifier<RunState> {
   }
 
   void _startTimer() {
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       state = state.copyWith(durationSeconds: _elapsedSeconds);
     });
   }
 
-  void _startLocationTracking({
+  Future<void> _startLocationTracking({
     required String notificationTitle,
     required String notificationText,
   }) {
-    final stream = Geolocator.getPositionStream(
-      locationSettings: _locationSettings(
-        notificationTitle: notificationTitle,
-        notificationText: notificationText,
-      ),
+    final ajustes = _locationSettings(
+      notificationTitle: notificationTitle,
+      notificationText: notificationText,
     );
-    _locationSub = stream.listen((position) {
-      if (state.isPolygonClosed) return; // ya cerrado, ignorar
+    return ref.read(gpsServiceProvider).empezarCarrera(ajustes, (position) {
+      // En pausa se descarta, pero el GPS sigue abierto: si se cerrara, Android
+      // no dejaría reabrirlo desde segundo plano.
+      if (state.isPaused || state.isPolygonClosed) return;
       final newPoint = LatLng(position.latitude, position.longitude);
       final route = state.route;
       final now = position.timestamp;
@@ -220,11 +224,12 @@ class RunNotifier extends Notifier<RunState> {
             : 0.0;
         final segKmh =
             segSecs > 0 ? (segMeters / 1000) / (segSecs / 3600) : 0.0;
-        if (segKmh <= AppConstants.glitchSpeedKmh) {
+        if (!_tramoNuevo && segKmh <= AppConstants.glitchSpeedKmh) {
           addedDistance = segMeters;
         }
       }
       _lastPosTime = now;
+      _tramoNuevo = false;
 
       final start = route.isEmpty ? newPoint : route.first;
       final distFromStart = Geolocator.distanceBetween(
@@ -256,11 +261,13 @@ class RunNotifier extends Notifier<RunState> {
     if (state.distanceToStartMeters > _loopCloseRadiusMeters) return;
 
     _timer?.cancel();
-    _locationSub?.cancel();
 
     final closed = [...state.route, state.route.first];
     state = state.copyWith(polygon: closed, isPolygonClosed: true);
-    _autoCapture();
+    // El GPS sigue abierto hasta tener respuesta: con el móvil bloqueado, es lo
+    // que mantiene viva la app para poder reclamar la zona.
+    _autoCapture()
+        .whenComplete(ref.read(gpsServiceProvider).terminarCarrera);
   }
 
   // Reclama el cerco cerrado como territorio propio (el servidor valida y

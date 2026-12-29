@@ -17,6 +17,7 @@ import '../l10n/locale_formatters.dart';
 import '../providers/run_provider.dart';
 import '../providers/zones_provider.dart';
 import 'create_post_sheet.dart';
+import '../services/gps_service.dart';
 import '../services/zone_capture_service.dart';
 import '../widgets/adaptive_map.dart';
 import '../widgets/avatar_marker.dart';
@@ -34,6 +35,7 @@ class RunScreen extends ConsumerStatefulWidget {
 class _RunScreenState extends ConsumerState<RunScreen> {
   final _mapController = AdaptiveMapController();
   late final ConfettiController _confetti;
+  late final AppLifecycleListener _ciclo;
   String? _estiloMapa;
   Uint8List? _nodoSalida;
   Uint8List? _corredor;
@@ -43,6 +45,8 @@ class _RunScreenState extends ConsumerState<RunScreen> {
   @override
   void initState() {
     super.initState();
+    _ciclo = AppLifecycleListener(
+        onResume: () => ref.read(gpsServiceProvider).reanimar());
     rootBundle.loadString('assets/map_style_dark.json').then((e) {
       if (mounted) setState(() => _estiloMapa = e);
     });
@@ -76,6 +80,7 @@ class _RunScreenState extends ConsumerState<RunScreen> {
 
   @override
   void dispose() {
+    _ciclo.dispose();
     _confetti.dispose();
     _mapController.dispose();
     super.dispose();
